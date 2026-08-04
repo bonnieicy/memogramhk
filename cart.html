@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cart - MemogramHK</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .shipping-note { display: block; font-size: 12px; margin-top: 5px; }
+        .shipping-note.recommended { color: #e53e3e; }
+        .shipping-note.info { color: #666; }
+        .recommendation-banner { background: #fefcbf; padding: 12px 20px; border-radius: 8px; border-left: 4px solid #d69e2e; margin-top: 15px; display: none; }
+        .recommendation-banner.show { display: block; }
+        .cart-item-options { font-size: 13px; color: #666; margin-top: 4px; }
+        .cart-item-options span { background: #f0f4ff; padding: 2px 8px; border-radius: 4px; margin-right: 5px; }
+        .next-button { padding: 20px 50px !important; font-size: 22px !important; min-height: 70px; background: #e91e63 !important; color: white !important; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; float: right; margin-top: 25px; transition: all 0.3s ease; display: flex; align-items: center; gap: 12px; }
+        .next-button:hover { background: #c2185b !important; transform: scale(1.03); box-shadow: 0 6px 25px rgba(233,30,99,0.4); }
+        .next-button:disabled { background: #ccc !important; cursor: not-allowed; }
+        .address-form .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .address-form .form-group { margin-bottom: 18px; }
+        .address-form .form-group label { display: block; margin-bottom: 6px; font-weight: 500; color: #555; font-size: 14px; }
+        .address-form .form-group .form-input { width: 100%; padding: 12px 15px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 15px; background: white; }
+        .address-form .form-group .form-input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+        .address-form .form-group .required-star { color: #e53e3e; }
+        #address-preview { margin-top: 20px; padding: 15px 20px; background: #f0f4ff; border-radius: 8px; border-left: 4px solid #667eea; display: none; }
+        #address-preview.show { display: block; animation: fadeIn 0.3s ease; }
+        #address-preview .preview-label { font-size: 13px; color: #4a5568; font-weight: 500; margin-bottom: 5px; }
+        #address-preview .preview-text { color: #333; font-size: 15px; line-height: 1.6; }
+        #address-preview .preview-text .highlight { color: #667eea; font-weight: 500; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 768px) { .address-form .form-row { grid-template-columns: 1fr; gap: 0; } }
+    </style>
+
+    <!-- Firebase SDKs (compat version – easy to use) -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+
+<!-- Your Firebase config -->
+<script src="js/firebase-config.js"></script>
+</head>
+
+<script src="js/language.js"></script>
+<script src="js/hk-address.js"></script>
+
+<body>
+    <!-- ===== NAVIGATION (with dropdown) ===== -->
+    <div class="ribbon">
+    <a href="index.html" class="logo">
+        <img src="images/logo.png" alt="memogram logo">
+    </a>
+    <div class="nav-links">
+        <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
+        <div class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
+            <div class="dropdown-content">
+                <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
+                <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+            </div>
+        </div>
+        <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
+        <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
+        <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
+        <button id="languageToggle" class="lang-btn">繁體</button>
+    </div>
+</div>
+
+    <div class="container">
+        <h1 class="page-title" data-lang="cart.title">Your Shopping Cart</h1>
+        <p class="page-subtitle" data-lang="cart.subtitle">Review your items and select shipping options</p>
+        <div class="cart-container">
+            <div id="cart-items-container">
+                <h2 class="section-title" data-lang="cart.order_items">Order Items</h2>
+                <div id="cart-items-list">
+                    <div class="text-center" style="padding:40px;color:#666;">
+                        <i class="fas fa-shopping-cart" style="font-size:60px;color:#ddd;"></i>
+                        <h3 data-lang="cart.empty">Your cart is empty</h3>
+                        <p data-lang="cart.browse_products">Add some photo prints from the products page</p>
+                        <button class="action-button primary mt-20" onclick="window.location.href='products.html'"><i class="fas fa-shopping-bag"></i> <span data-lang="cart.browse_products">Browse Products</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="shipping-section">
+                <h2 class="section-title" data-lang="cart.shipping_method">Shipping Method</h2>
+                <p style="color:#666;margin-bottom:20px;" data-lang="cart.choose_shipping">Choose how you want to receive your order</p>
+                <div class="shipping-methods">
+                    <div class="shipping-method" onclick="selectShipping('sf-express')" id="sf-express">
+                        <div class="shipping-icon"><i class="fas fa-shipping-fast"></i></div>
+                        <h4 data-lang="cart.sf_express">SF Express</h4>
+                        <p data-lang="cart.sf_days">2-3 business days<br><strong>HK$ 15.00</strong></p>
+                        <span class="shipping-note recommended"><i class="fas fa-star"></i> Recommended for 50+ pieces</span>
+                    </div>
+                    <div class="shipping-method" onclick="selectShipping('hk-post')" id="hk-post">
+                        <div class="shipping-icon"><i class="fas fa-mail-bulk"></i></div>
+                        <h4 data-lang="cart.hk_post">Hong Kong Post Office</h4>
+                        <p data-lang="cart.hk_days">3-5 business days<br><strong>HK$ 8 - 30</strong></p>
+                        <span class="shipping-note info">Cost depends on weight</span>
+                    </div>
+                    <div class="shipping-method" onclick="selectShipping('pickup')" id="pickup">
+                        <div class="shipping-icon"><i class="fas fa-map-marker-alt"></i></div>
+                        <h4 data-lang="cart.pickup">Pick up at Tsuen Wan Station</h4>
+                        <p data-lang="cart.pickup_desc">Self pick-up<br><strong data-lang="cart.free">Free</strong></p>
+                    </div>
+                </div>
+                <div id="shipping-recommendation" class="recommendation-banner">
+                    <i class="fas fa-lightbulb" style="color:#d69e2e;"></i>
+                    <span style="font-weight:500;">💡 Recommended:</span> SF Express is recommended for orders over 50 pieces.
+                </div>
+            </div>
+
+            <div class="address-section">
+                <h2 class="section-title">📦 <span data-lang="cart.delivery_address">Delivery Address</span></h2>
+                <p style="color:#666;margin-bottom:15px;" data-lang="cart.enter_address">Enter your delivery address (required for SF Express and HK Post)</p>
+                <div class="address-form">
+                    <div class="form-group">
+                        <label for="recipient-name"><span data-lang="register.name">Recipient Name</span> <span class="required-star">*</span></label>
+                        <input type="text" id="recipient-name" class="form-input" placeholder="Enter full name" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="region-select"><span data-lang="cart.region">Region</span> <span class="required-star">*</span></label>
+                            <select id="region-select" class="form-input" required><option value="">Select Region</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="district-select"><span data-lang="cart.district">District</span> <span class="required-star">*</span></label>
+                            <select id="district-select" class="form-input" required><option value="">Select District</option></select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="street-address"><span data-lang="cart.street_address">Street Address</span> <span class="required-star">*</span></label>
+                        <input type="text" id="street-address" class="form-input" placeholder="Building, Street, Estate" maxlength="100" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="mobile-number"><span data-lang="cart.mobile">Mobile Number (852)</span> <span class="required-star">*</span></label>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span style="background:#f0f4ff;padding:12px 16px;border-radius:8px;font-weight:600;color:#667eea;border:2px solid #e2e8f0;">+852</span>
+                            <input type="tel" id="mobile-number" class="form-input" placeholder="e.g., 91234567" required style="flex:1;">
+                        </div>
+                    </div>
+                    <div id="address-preview" class="address-preview">
+                        <div class="preview-label">📝 <span data-lang="cart.address_preview">Address Preview</span></div>
+                        <div class="preview-text" id="preview-text"></div>
+                    </div>
+                    <div id="address-validation-status" style="margin-top:10px;font-size:14px;"></div>
+                </div>
+            </div>
+
+            <div class="cart-summary">
+                <div class="cart-total">
+                    <div style="font-size:20px;color:#666;margin-bottom:10px;" data-lang="cart.order_summary">Order Summary</div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><span data-lang="cart.items_total">Items Total:</span><span id="items-total">HK$ 0.00</span></div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><span data-lang="cart.shipping">Shipping:</span><span id="shipping-cost">HK$ 0.00</span></div>
+                    <div style="border-top:2px solid #ddd;padding-top:15px;margin-top:15px;">
+                        <div style="display:flex;justify-content:space-between;font-size:24px;"><strong data-lang="cart.total">Total:</strong><strong id="grand-total">HK$ 0.00</strong></div>
+                    </div>
+                </div>
+                <button class="next-button" onclick="proceedToUpload()" id="proceed-btn"><i class="fas fa-arrow-right"></i> <span data-lang="cart.proceed">Proceed to Photo Upload</span></button>
+                <div style="clear:both;"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer style="background:#333;color:white;padding:40px 0;margin-top:60px;">
+        <div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;">
+            <div><h3 data-lang="footer.title">MemogramHK</h3><p data-lang="footer.subtitle">Professional photo printing services</p></div>
+            <div><h4 data-lang="footer.shipping">Shipping Methods</h4>
+                <p><i class="fas fa-shipping-fast"></i> <span data-lang="footer.sf_express">SF Express</span></p>
+                <p><i class="fas fa-mail-bulk"></i> <span data-lang="footer.hk_post">Hong Kong Post Office</span></p>
+                <p><i class="fas fa-map-marker-alt"></i> <span data-lang="footer.pickup">Pick up at Tsuen Wan Station</span></p>
+            </div>
+            <div><h4 data-lang="footer.contact">Contact</h4>
+                <p><i class="fas fa-phone"></i> <span data-lang="footer.phone">+852 6284 1694</span></p>
+                <p><i class="fas fa-clock"></i> <span data-lang="footer.hours">Mon-Sat: 8am-5pm</span></p>
+                <p><i class="fas fa-envelope"></i> <span data-lang="footer.email">info@memogramhk.com</span></p>
+            </div>
+        </div>
+        <div style="text-align:center;padding-top:20px;border-top:1px solid #444;margin-top:20px;"><p>&copy; 2024 MemogramHK. <span data-lang="footer.copyright">All rights reserved.</span></p></div>
+    </footer>
+
+    <script>
+        const shippingMethods = {
+            'sf-express': { name: 'SF Express', cost: 15.00, days: '2-3 business days' },
+            'hk-post': { name: 'Hong Kong Post Office', cost: 8.00, days: '3-5 business days' },
+            'pickup': { name: 'Pick up at Tsuen Wan Station', cost: 0.00, days: 'Self pick-up' }
+        };
+        let selectedShipping = null;
+
+        function loadCartItems() {
+            const cart = JSON.parse(localStorage.getItem('cart')) || [];
+            const container = document.getElementById('cart-items-list');
+            const cartCount = document.getElementById('cart-count');
+            const itemsTotalEl = document.getElementById('items-total');
+            const shippingCostEl = document.getElementById('shipping-cost');
+            const grandTotalEl = document.getElementById('grand-total');
+            const proceedBtn = document.getElementById('proceed-btn');
+
+            const totalItems = cart.reduce((s, i) => s + i.quantity, 0);
+            cartCount.textContent = totalItems;
+            const recBanner = document.getElementById('shipping-recommendation');
+            if (recBanner) { if (totalItems > 50) recBanner.classList.add('show'); else recBanner.classList.remove('show'); }
+
+            if (cart.length === 0) {
+                container.innerHTML = `<div class="text-center" style="padding:40px;color:#666;"><i class="fas fa-shopping-cart" style="font-size:60px;color:#ddd;"></i><h3 data-lang="cart.empty">Your cart is empty</h3><p data-lang="cart.browse_products">Add some photo prints from the products page</p><button class="action-button primary mt-20" onclick="window.location.href='products.html'"><i class="fas fa-shopping-bag"></i> <span data-lang="cart.browse_products">Browse Products</span></button></div>`;
+                itemsTotalEl.textContent = 'HK$ 0.00';
+                shippingCostEl.textContent = 'HK$ 0.00';
+                grandTotalEl.textContent = 'HK$ 0.00';
+                proceedBtn.disabled = true;
+                proceedBtn.innerHTML = '<i class="fas fa-shopping-cart"></i> <span data-lang="cart.cart_empty">Cart is Empty</span>';
+                return;
+            }
+
+            let html = '', itemsTotal = 0;
+            cart.forEach((item, index) => {
+                const itemTotal = item.unitPrice * item.quantity;
+                itemsTotal += itemTotal;
+                const optionsText = item.options || `Border: ${item.border || 'without'}, Finish: ${item.finish || 'glossy'}`;
+                html += `<div class="cart-item">
+                    <div class="cart-item-info">
+                        <h3>${item.name}</h3>
+                        <p>Size: ${item.size} | HK$ ${item.unitPrice.toFixed(2)} <span data-lang="cart.per_piece">per piece</span></p>
+                        <div class="cart-item-options"><span>${optionsText}</span></div>
+                    </div>
+                    <div class="cart-item-quantity">
+                        <button class="quantity-btn" onclick="updateCartQuantity(${index}, -1)"><i class="fas fa-minus"></i></button>
+                        <input type="number" class="quantity-input" value="${item.quantity}" min="1" onchange="updateCartQuantity(${index}, 0, this.value)">
+                        <button class="quantity-btn" onclick="updateCartQuantity(${index}, 1)"><i class="fas fa-plus"></i></button>
+                    </div>
+                    <div class="cart-item-price">HK$ ${itemTotal.toFixed(2)}</div>
+                    <button class="remove-item" onclick="removeFromCart(${index})"><i class="fas fa-trash"></i> <span data-lang="cart.remove">Remove</span></button>
+                </div>`;
+            });
+            container.innerHTML = html;
+
+            const shippingCost = selectedShipping ? shippingMethods[selectedShipping].cost : 0;
+            const grandTotal = itemsTotal + shippingCost;
+            itemsTotalEl.textContent = `HK$ ${itemsTotal.toFixed(2)}`;
+            shippingCostEl.textContent = `HK$ ${shippingCost.toFixed(2)}`;
+            grandTotalEl.textContent = `HK$ ${grandTotal.toFixed(2)}`;
+            proceedBtn.disabled = false;
+            proceedBtn.innerHTML = '<i class="fas fa-arrow-right"></i> <span data-lang="cart.proceed">Proceed to Photo Upload</span>';
+            localStorage.setItem('orderItemsTotal', itemsTotal.toFixed(2));
+            localStorage.setItem('orderShippingCost', shippingCost.toFixed(2));
+            localStorage.setItem('orderGrandTotal', grandTotal.toFixed(2));
+        }
+
+        function updateCartQuantity(index, change, newValue = null) {
+            let cart = JSON.parse(localStorage.getItem('cart')) || [];
+            if (index >= cart.length) return;
+            if (newValue !== null) cart[index].quantity = parseInt(newValue) || 1;
+            else cart[index].quantity = Math.max(1, cart[index].quantity + change);
+            cart[index].total = cart[index].quantity * cart[index].unitPrice;
+            localStorage.setItem('cart', JSON.stringify(cart));
+            loadCartItems();
+            updateCartCount();
+        }
+
+        function removeFromCart(index) {
+            if (!confirm('Remove this item from cart?')) return;
+            let cart = JSON.parse(localStorage.getItem('cart')) || [];
+            cart.splice(index, 1);
+            localStorage.setItem('cart', JSON.stringify(cart));
+            loadCartItems();
+            updateCartCount();
+        }
+
+        function selectShipping(methodId) {
+            document.querySelectorAll('.shipping-method').forEach(el => el.classList.remove('selected'));
+            document.getElementById(methodId).classList.add('selected');
+            selectedShipping = methodId;
+            localStorage.setItem('selectedShipping', methodId);
+            loadCartItems();
+        }
+
+        // Address functions (simplified)
+        function loadRegions() {
+            if (typeof HKAddress === 'undefined') return;
+            const regions = HKAddress.getRegions();
+            const sel = document.getElementById('region-select');
+            sel.innerHTML = '<option value="">Select Region</option>';
+            regions.forEach(r => { const opt = document.createElement('option'); opt.value = r.id; opt.textContent = r.label; sel.appendChild(opt); });
+        }
+        function loadDistricts(regionId) {
+            if (typeof HKAddress === 'undefined') return;
+            const districts = HKAddress.getDistrictsForRegion(regionId);
+            const sel = document.getElementById('district-select');
+            sel.innerHTML = '<option value="">Select District</option>';
+            districts.forEach(d => { const opt = document.createElement('option'); opt.value = d; opt.textContent = d; sel.appendChild(opt); });
+        }
+        function updateAddressPreview() {
+            // simple preview
+            const name = document.getElementById('recipient-name').value;
+            const region = document.getElementById('region-select');
+            const district = document.getElementById('district-select');
+            const address = document.getElementById('street-address').value;
+            const mobile = document.getElementById('mobile-number').value;
+            const previewDiv = document.getElementById('address-preview');
+            const previewText = document.getElementById('preview-text');
+            if (name || address || district.value || region.value) {
+                let parts = [];
+                if (name) parts.push(name);
+                if (address) parts.push(address);
+                if (district.value) parts.push(district.value);
+                if (region.value) { const r = document.querySelector('#region-select option:checked'); if (r) parts.push(r.textContent); }
+                if (mobile) parts.push('📱 +852 ' + mobile);
+                previewText.textContent = parts.join(', ');
+                previewDiv.classList.add('show');
+            } else {
+                previewDiv.classList.remove('show');
+            }
+        }
+        function validateAddress() {
+            const name = document.getElementById('recipient-name').value.trim();
+            const region = document.getElementById('region-select').value;
+            const district = document.getElementById('district-select').value;
+            const address = document.getElementById('street-address').value.trim();
+            const mobile = document.getElementById('mobile-number').value.trim();
+            const errors = [];
+            if (!name) errors.push('Name required');
+            if (!region) errors.push('Region required');
+            if (!district) errors.push('District required');
+            if (!address) errors.push('Address required');
+            if (!mobile) errors.push('Mobile required');
+            else if (!/^\d{8}$/.test(mobile)) errors.push('Mobile must be 8 digits');
+            const statusDiv = document.getElementById('address-validation-status');
+            if (errors.length === 0) { statusDiv.innerHTML = '<span style="color:#48bb78;">✅ Address is valid</span>'; return true; }
+            else { statusDiv.innerHTML = '<span style="color:#e53e3e;">❌ ' + errors.join('; ') + '</span>'; return false; }
+        }
+        function saveAddress() {
+            const data = {
+                name: document.getElementById('recipient-name').value.trim(),
+                region: document.getElementById('region-select').value,
+                district: document.getElementById('district-select').value,
+                address: document.getElementById('street-address').value.trim(),
+                mobile: document.getElementById('mobile-number').value.trim(),
+                mobileAreaCode: '852'
+            };
+            localStorage.setItem('fullAddressData', JSON.stringify(data));
+            return data;
+        }
+
+        function proceedToUpload() {
+            const cart = JSON.parse(localStorage.getItem('cart')) || [];
+            if (cart.length === 0) { alert('Cart is empty'); return; }
+            if (!selectedShipping) { alert('Please select shipping method'); return; }
+            if (selectedShipping !== 'pickup') {
+                if (!validateAddress()) { return; }
+                saveAddress();
+            }
+            localStorage.setItem('selectedShipping', selectedShipping);
+            localStorage.setItem('shippingMethod', selectedShipping);
+            window.location.href = 'upload.html';
+        }
+
+        function updateCartCount() {
+            const cart = JSON.parse(localStorage.getItem('cart')) || [];
+            const total = cart.reduce((s, i) => s + i.quantity, 0);
+            document.getElementById('cart-count').textContent = total;
+        }
+        function checkLoginStatus() {
+            const user = localStorage.getItem('currentUser');
+            const display = document.getElementById('user-display');
+            if (user && display) {
+                const data = JSON.parse(user);
+                display.innerHTML = `<a href="customer-orders.html"><i class="fas fa-user"></i> ${data.name}</a><a href="#" onclick="logout()" style="font-size:14px;"><i class="fas fa-sign-out-alt"></i></a>`;
+            }
+        }
+        function logout() { localStorage.removeItem('currentUser'); window.location.href='index.html'; }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            selectedShipping = localStorage.getItem('selectedShipping');
+            if (selectedShipping) document.getElementById(selectedShipping)?.classList.add('selected');
+            loadRegions();
+            loadCartItems();
+            checkLoginStatus();
+            // preview listeners
+            ['recipient-name','street-address','mobile-number'].forEach(id => {
+                document.getElementById(id).addEventListener('input', updateAddressPreview);
+            });
+            document.getElementById('region-select').addEventListener('change', function() { loadDistricts(this.value); updateAddressPreview(); });
+            document.getElementById('district-select').addEventListener('change', updateAddressPreview);
+            setTimeout(() => { if (typeof applyLanguage === 'function') applyLanguage(); }, 100);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register as Photographer - MemogramHK</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .photographer-form-container {
+            max-width: 800px;
+            margin: 40px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+        
+        .photographer-form-container h2 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .photographer-form-container .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .tag-input-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            min-height: 50px;
+            margin-top: 5px;
+        }
+        
+        .tag-item {
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .tag-item .remove-tag {
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .tag-item .remove-tag:hover {
+            color: #ff6b6b;
+        }
+        
+        .tag-input {
+            border: none;
+            outline: none;
+            padding: 5px;
+            flex: 1;
+            min-width: 100px;
+        }
+        
+        .tag-input:focus {
+            border: none;
+            outline: none;
+        }
+        
+        .photo-upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        .photo-upload-area:hover {
+            background: #f8f9ff;
+        }
+        
+        .photo-upload-area img {
+            max-width: 100%;
+            max-height: 150px;
+            margin-top: 10px;
+        }
+        
+        .demo-photos-preview {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .demo-photo-item {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .demo-photo-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+        
+        .demo-photo-item .remove-photo {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(255,0,0,0.8);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+        }
+    </style>
+
+    <!-- Firebase SDKs (compat version – easy to use) -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+
+<!-- Your Firebase config -->
+<script src="js/firebase-config.js"></script>
+</head>
+
+<!-- Language Support -->
+<script src="js/language.js"></script>
+
+<body>
+    <!-- ===== NAVIGATION (with dropdown) ===== -->
+    <div class="ribbon">
+        <div class="logo"><img src="images/logo.png" alt="memogram logo"></div>
+        <div class="nav-links">
+            <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
+            <div class="dropdown">
+                <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
+                <div class="dropdown-content">
+                    <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
+                    <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+                </div>
+            </div>
+            <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
+            <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
+            <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
+            <button id="languageToggle" class="lang-btn">繁體</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="photographer-form-container">
+            <h2><i class="fas fa-camera" style="color: #667eea;"></i> Register as Photographer</h2>
+            <p class="subtitle">Join our network and connect with customers for collaborations</p>
+            
+            <form id="photographerForm">
+                <!-- Personal Information -->
+                <h3 style="margin: 20px 0 10px; color: #333;">Personal Information</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="photo-name">Full Name *</label>
+                        <input type="text" id="photo-name" class="form-input" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="photo-email">Email Address *</label>
+                        <input type="email" id="photo-email" class="form-input" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="photo-phone">Phone Number *</label>
+                        <input type="tel" id="photo-phone" class="form-input" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="photo-location">Location (District) *</label>
+                        <input type="text" id="photo-location" class="form-input" placeholder="e.g., Central, HK" required>
+                    </div>
+                </div>
+                
+                <!-- Professional Information -->
+                <h3 style="margin: 30px 0 10px; color: #333;">Professional Information</h3>
+                
+                <div class="form-group">
+                    <label for="photo-specialty">Specialty *</label>
+                    <input type="text" id="photo-specialty" class="form-input" placeholder="e.g., Wedding & Portrait" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="photo-bio">Bio / Description *</label>
+                    <textarea id="photo-bio" class="form-input" rows="4" placeholder="Describe your photography style and experience" required></textarea>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="photo-price">Price Range *</label>
+                        <input type="text" id="photo-price" class="form-input" placeholder="e.g., HK$ 1,500 - 3,000" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="photo-experience">Years of Experience</label>
+                        <input type="number" id="photo-experience" class="form-input" min="0" placeholder="Years">
+                    </div>
+                </div>
+                
+                <!-- Tags / Skills -->
+                <div class="form-group">
+                    <label>Tags / Skills</label>
+                    <div class="tag-input-container" id="tagContainer">
+                        <div id="tagList"></div>
+                        <input type="text" class="tag-input" id="tagInput" placeholder="Add tag (e.g., Wedding, Portrait)" onkeydown="addTag(event)">
+                    </div>
+                    <small style="color: #666;">Press Enter to add a tag</small>
+                </div>
+                
+                <!-- Avatar/Profile Photo -->
+                <div class="form-group">
+                    <label>Profile Photo (Avatar)</label>
+                    <div class="photo-upload-area" onclick="document.getElementById('avatarInput').click()">
+                        <i class="fas fa-camera" style="font-size: 48px; color: #667eea;"></i>
+                        <p>Click to upload profile photo</p>
+                        <input type="file" id="avatarInput" accept="image/*" style="display: none;" onchange="previewAvatar(this)">
+                        <div id="avatarPreview"></div>
+                    </div>
+                </div>
+                
+                <!-- Demo Photos -->
+                <div class="form-group">
+                    <label>Demo Photos (Showcase your work)</label>
+                    <div class="photo-upload-area" onclick="document.getElementById('demoInput').click()">
+                        <i class="fas fa-images" style="font-size: 48px; color: #667eea;"></i>
+                        <p>Click to upload demo photos (up to 5)</p>
+                        <small>Upload your best work to showcase</small>
+                        <input type="file" id="demoInput" accept="image/*" multiple style="display: none;" onchange="previewDemoPhotos(this)">
+                        <div id="demoPreview" class="demo-photos-preview"></div>
+                    </div>
+                </div>
+                
+                <!-- Terms -->
+                <div class="form-group" style="margin-top: 20px;">
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                        <input type="checkbox" id="termsCheckbox" required>
+                        I agree to the <a href="#" style="color: #667eea;">Terms and Conditions</a> for photographers
+                    </label>
+                </div>
+                
+                <button type="submit" class="form-button" id="submitBtn">
+                    <i class="fas fa-user-plus"></i> Register as Photographer
+                </button>
+            </form>
+            
+            <div id="registrationMessage" style="margin-top: 20px; text-align: center;"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============================
+        // TAG SYSTEM
+        // ============================
+        const tags = [];
+        
+        function addTag(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                const input = document.getElementById('tagInput');
+                const tag = input.value.trim();
+                
+                if (tag && !tags.includes(tag)) {
+                    tags.push(tag);
+                    renderTags();
+                    input.value = '';
+                } else if (tags.includes(tag)) {
+                    alert('Tag already added');
+                }
+            }
+        }
+        
+        function removeTag(index) {
+            tags.splice(index, 1);
+            renderTags();
+        }
+        
+        function renderTags() {
+            const tagList = document.getElementById('tagList');
+            tagList.innerHTML = tags.map((tag, index) => `
+                <span class="tag-item">
+                    ${tag}
+                    <span class="remove-tag" onclick="removeTag(${index})">&times;</span>
+                </span>
+            `).join('');
+        }
+        
+        // ============================
+        // AVATAR UPLOAD
+        // ============================
+        let avatarData = null;
+        
+        function previewAvatar(input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    avatarData = e.target.result;
+                    document.getElementById('avatarPreview').innerHTML = `
+                        <img src="${e.target.result}" style="max-width: 120px; max-height: 120px; border-radius: 50%; margin-top: 10px;">
+                    `;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        // ============================
+        // DEMO PHOTOS UPLOAD
+        // ============================
+        let demoPhotos = [];
+        
+        function previewDemoPhotos(input) {
+            const files = Array.from(input.files);
+            const maxPhotos = 5;
+            
+            if (demoPhotos.length + files.length > maxPhotos) {
+                alert(`You can only upload up to ${maxPhotos} photos`);
+                input.value = '';
+                return;
+            }
+            
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    demoPhotos.push(e.target.result);
+                    renderDemoPhotos();
+                };
+                reader.readAsDataURL(file);
+            });
+            
+            input.value = '';
+        }
+        
+        function removeDemoPhoto(index) {
+            demoPhotos.splice(index, 1);
+            renderDemoPhotos();
+        }
+        
+        function renderDemoPhotos() {
+            const container = document.getElementById('demoPreview');
+            container.innerHTML = demoPhotos.map((photo, index) => `
+                <div class="demo-photo-item">
+                    <img src="${photo}" alt="Demo photo ${index + 1}">
+                    <button class="remove-photo" onclick="removeDemoPhoto(${index})">&times;</button>
+                </div>
+            `).join('');
+        }
+        
+        // ============================
+        // FORM SUBMISSION
+        // ============================
+        document.getElementById('photographerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Get form data
+            const photographer = {
+                id: 'photo_' + Date.now(),
+                name: document.getElementById('photo-name').value.trim(),
+                email: document.getElementById('photo-email').value.trim(),
+                phone: document.getElementById('photo-phone').value.trim(),
+                location: document.getElementById('photo-location').value.trim(),
+                specialty: document.getElementById('photo-specialty').value.trim(),
+                bio: document.getElementById('photo-bio').value.trim(),
+                priceRange: document.getElementById('photo-price').value.trim(),
+                experience: document.getElementById('photo-experience').value || '0',
+                tags: tags,
+                avatar: avatarData || null,
+                demoPhotos: demoPhotos,
+                registeredAt: new Date().toISOString()
+            };
+            
+            // Validation
+            if (!photographer.name || !photographer.email || !photographer.phone || 
+                !photographer.location || !photographer.specialty || !photographer.bio || !photographer.priceRange) {
+                showMessage('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            if (!document.getElementById('termsCheckbox').checked) {
+                showMessage('Please agree to the terms and conditions', 'error');
+                return;
+            }
+            
+            // Save to localStorage
+            const photographers = JSON.parse(localStorage.getItem('photographers')) || [];
+            photographers.push(photographer);
+            localStorage.setItem('photographers', JSON.stringify(photographers));
+            
+            // Show success
+            showMessage(`
+                <div style="text-align: center;">
+                    <i class="fas fa-check-circle" style="font-size: 48px; color: #48bb78; margin-bottom: 15px;"></i>
+                    <h3 style="color: #333;">Registration Successful!</h3>
+                    <p style="color: #666;">Thank you for registering as a photographer on MemogramHK.</p>
+                    <p style="color: #666;">You can now be found by customers looking for photographers.</p>
+                    <button class="action-button primary mt-20" onclick="window.location.href='index.html'">
+                        <i class="fas fa-home"></i> Back to Home
+                    </button>
+                </div>
+            `, 'success');
+            
+            // Reset form (after 3 seconds redirect)
+            setTimeout(() => {
+                window.location.href = 'index.html#photographers';
+            }, 3000);
+        });
+        
+        function showMessage(html, type) {
+            const messageDiv = document.getElementById('registrationMessage');
+            const color = type === 'error' ? '#e53e3e' : '#48bb78';
+            
+            messageDiv.innerHTML = `
+                <div style="padding: 20px; background: ${color}15; color: ${color}; 
+                            border-radius: 8px; border-left: 4px solid ${color};">
+                    ${html}
+                </div>
+            `;
+        }
+        
+        // ============================
+        // LOGIN STATUS
+        // ============================
+        function checkLoginStatus() {
+            const user = localStorage.getItem('currentUser');
+            const userDisplay = document.getElementById('user-display');
+            
+            if (user && userDisplay) {
+                const userData = JSON.parse(user);
+                userDisplay.innerHTML = `
+                    <a href="customer-orders.html">
+                        <i class="fas fa-user"></i> ${userData.name}
+                    </a>
+                    <a href="#" onclick="logout()" style="font-size: 14px;">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </a>
+                `;
+            }
+        }
+        
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'index.html';
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            checkLoginStatus();
+        });
+    </script>
+</body>
+</html>

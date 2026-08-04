@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reservation – MemogramHK</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        .calendar-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .calendar-header button {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #667eea;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+        .calendar-grid .day-name {
+            font-weight: 600;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+        .calendar-grid .day {
+            text-align: center;
+            padding: 10px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            background: #f8f9ff;
+        }
+        .calendar-grid .day:hover {
+            background: #e2e8f0;
+        }
+        .calendar-grid .day.selected {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+        .calendar-grid .day.disabled {
+            opacity: 0.3;
+            pointer-events: none;
+        }
+        .time-slots {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .time-slot {
+            padding: 8px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .time-slot:hover {
+            border-color: #667eea;
+        }
+        .time-slot.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        .time-slot.disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        .btn-submit {
+            width: 100%;
+            padding: 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-submit:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+        .confirmation {
+            background: #c6f6d5;
+            padding: 20px;
+            border-radius: 8px;
+            color: #22543d;
+            display: none;
+        }
+        .confirmation.show {
+            display: block;
+        }
+    </style>
+
+    <!-- Firebase SDKs (compat version – easy to use) -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+
+<!-- Your Firebase config -->
+<script src="js/firebase-config.js"></script>
+</head>
+
+<!-- Language Support -->
+<script src="js/language.js"></script>
+
+<body>
+    <!-- ===== NAVIGATION (with dropdown) ===== -->
+    <div class="ribbon">
+        <div class="logo"><img src="images/logo.png" alt="memogram logo"></div>
+        <div class="nav-links">
+            <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
+            <div class="dropdown">
+                <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
+                <div class="dropdown-content">
+                    <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
+                    <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+                </div>
+            </div>
+            <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
+            <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
+            <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
+            <button id="languageToggle" class="lang-btn">繁體</button>
+        </div>
+    </div>
+
+    <!-- ===== MAIN ===== -->
+    <div class="container">
+        <h1 data-lang="reservation.title">Book Your Session</h1>
+        <p style="color:#666; text-align:center;" data-lang="reservation.subtitle">
+            Select a date, time, and package for your ID photo shoot.
+        </p>
+
+        <div class="calendar-container">
+            <!-- ===== CALENDAR ===== -->
+            <div class="calendar-header">
+                <button id="prevMonth"><i class="fas fa-chevron-left"></i></button>
+                <h3 id="currentMonth"></h3>
+                <button id="nextMonth"><i class="fas fa-chevron-right"></i></button>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+
+            <!-- ===== TIME SLOTS ===== -->
+            <div id="timeSlotContainer">
+                <h4 style="margin-top:20px;" data-lang="reservation.select_time">Select a time slot</h4>
+                <div class="time-slots" id="timeSlots">
+                    <p style="color:#999;"><span data-lang="reservation.choose_date">Please select a date first.</span></p>
+                </div>
+            </div>
+
+            <!-- ===== PACKAGE ===== -->
+            <div style="margin-top:20px;">
+                <h4 data-lang="reservation.select_package">Select a package</h4>
+                <select id="packageSelect" class="form-input">
+                    <option value="">-- <span data-lang="reservation.choose_package">Choose package</span> --</option>
+                </select>
+            </div>
+
+            <!-- ===== CUSTOMER INFO ===== -->
+            <div style="margin-top:20px;">
+                <div class="form-group">
+                    <label data-lang="register.name">Full Name *</label>
+                    <input type="text" id="custName" placeholder="Your name" />
+                </div>
+                <div class="form-group">
+                    <label data-lang="login.phone">Phone *</label>
+                    <input type="tel" id="custPhone" placeholder="+852 91234567" />
+                </div>
+                <div class="form-group">
+                    <label data-lang="register.email">Email (optional)</label>
+                    <input type="email" id="custEmail" placeholder="your@email.com" />
+                </div>
+            </div>
+
+            <!-- ===== SUBMIT ===== -->
+            <button class="btn-submit" id="submitReservation">
+                <span data-lang="reservation.submit">Submit Reservation</span>
+            </button>
+            <div id="confirmationBox" class="confirmation">
+                <i class="fas fa-check-circle"></i> <span data-lang="reservation.confirmed">Reservation confirmed!</span>
+                <p data-lang="reservation.contact_soon">We will contact you shortly.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== FOOTER ===== -->
+    <footer style="background:#333; color:white; padding:40px 0; margin-top:60px;">
+        <div class="container" style="display:flex; justify-content:space-between; flex-wrap:wrap;">
+            <div><h3 data-lang="footer.title">MemogramHK</h3><p data-lang="footer.subtitle">Professional photo services</p></div>
+            <div><h4 data-lang="footer.contact">Contact</h4><p data-lang="footer.phone">+852 6284 1694</p><p data-lang="footer.email">info@memogramhk.com</p></div>
+        </div>
+    </footer>
+
+    <script>
+        // ============================
+        // GLOBALS
+        // ============================
+        let currentDate = new Date();
+        let selectedDate = null;
+        let selectedTime = null;
+
+        // ============================
+        // AVAILABILITY HELPERS
+        // ============================
+        function getAvailableSlots() {
+            const stored = localStorage.getItem('availableSlots');
+            return stored ? JSON.parse(stored) : [];
+        }
+
+        function getSlotsForDate(dateStr) {
+            const slots = getAvailableSlots();
+            const found = slots.find(s => s.date === dateStr);
+            return found ? found.timeSlots : [];
+        }
+
+        // ============================
+        // PACKAGES
+        // ============================
+        function getPackages() {
+            const stored = localStorage.getItem('idPackages');
+            return stored ? JSON.parse(stored) : [];
+        }
+
+        // ============================
+        // CALENDAR
+        // ============================
+        function renderCalendar() {
+            const month = currentDate.getMonth();
+            const year = currentDate.getFullYear();
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+            document.getElementById('currentMonth').textContent = `${monthNames[month]} ${year}`;
+
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+            const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+            dayNames.forEach(d => {
+                const div = document.createElement('div');
+                div.className = 'day-name';
+                div.textContent = d;
+                grid.appendChild(div);
+            });
+
+            // Empty cells before first day
+            for (let i = 0; i < firstDay; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'day disabled';
+                grid.appendChild(empty);
+            }
+
+            const availableSlots = getAvailableSlots();
+            const availableDates = availableSlots.map(s => s.date);
+            const today = new Date().toDateString();
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateObj = new Date(year, month, day);
+                const dateStr = dateObj.toISOString().split('T')[0];
+                const displayDate = dateObj.toDateString();
+                const div = document.createElement('div');
+                div.className = 'day';
+                if (displayDate === today) div.style.border = '2px solid #667eea';
+                // Disable if not in available slots
+                if (!availableDates.includes(dateStr)) {
+                    div.classList.add('disabled');
+                }
+                div.textContent = day;
+                div.dataset.date = dateStr;
+                div.addEventListener('click', function() {
+                    if (this.classList.contains('disabled')) return;
+                    document.querySelectorAll('.day').forEach(d => d.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedDate = this.dataset.date;
+                    loadTimeSlots(selectedDate);
+                });
+                grid.appendChild(div);
+            }
+        }
+
+        // ============================
+        // TIME SLOTS
+        // ============================
+        function loadTimeSlots(dateStr) {
+            const container = document.getElementById('timeSlots');
+            const slots = getSlotsForDate(dateStr);
+
+            // Check existing reservations to mark booked
+            const existingReservations = JSON.parse(localStorage.getItem('reservations')) || [];
+            const bookedSlots = existingReservations
+                .filter(r => r.date === dateStr)
+                .map(r => r.time);
+
+            container.innerHTML = '';
+            if (slots.length === 0) {
+                container.innerHTML = `<p style="color:#999;"><span data-lang="reservation.no_slots">No available time slots for this date.</span></p>`;
+                return;
+            }
+
+            slots.forEach(slot => {
+                const btn = document.createElement('div');
+                btn.className = 'time-slot';
+                if (bookedSlots.includes(slot)) btn.classList.add('disabled');
+                btn.textContent = slot;
+                btn.addEventListener('click', function() {
+                    if (this.classList.contains('disabled')) return;
+                    document.querySelectorAll('.time-slot').forEach(el => el.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedTime = this.textContent;
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        // ============================
+        // PACKAGES DROPDOWN
+        // ============================
+        function loadPackagesDropdown() {
+            const select = document.getElementById('packageSelect');
+            const packages = getPackages();
+            select.innerHTML = '<option value="">-- Choose package --</option>';
+            packages.forEach(pkg => {
+                const opt = document.createElement('option');
+                opt.value = pkg.id;
+                opt.textContent = `${pkg.name} – HK$ ${pkg.price}`;
+                select.appendChild(opt);
+            });
+        }
+
+        // ============================
+        // PRE-SELECT PACKAGE FROM URL
+        // ============================
+        function preSelectPackage() {
+            const params = new URLSearchParams(window.location.search);
+            const pkgId = params.get('package');
+            if (pkgId) {
+                setTimeout(() => {
+                    document.getElementById('packageSelect').value = pkgId;
+                }, 100);
+            }
+        }
+
+        // ============================
+        // SUBMIT RESERVATION
+        // ============================
+        document.getElementById('submitReservation').addEventListener('click', function() {
+            const name = document.getElementById('custName').value.trim();
+            const phone = document.getElementById('custPhone').value.trim();
+            const email = document.getElementById('custEmail').value.trim();
+            const packageId = document.getElementById('packageSelect').value;
+
+            if (!selectedDate) { alert('Please select a date.'); return; }
+            if (!selectedTime) { alert('Please select a time slot.'); return; }
+            if (!name || !phone) { alert('Please enter your name and phone.'); return; }
+            if (!packageId) { alert('Please select a package.'); return; }
+
+            const reservation = {
+                id: 'res_' + Date.now(),
+                date: selectedDate,
+                time: selectedTime,
+                packageId: packageId,
+                customerName: name,
+                phone: phone,
+                email: email,
+                createdAt: new Date().toISOString(),
+                status: 'pending'
+            };
+
+            const reservations = JSON.parse(localStorage.getItem('reservations')) || [];
+            reservations.push(reservation);
+            localStorage.setItem('reservations', JSON.stringify(reservations));
+
+            document.getElementById('confirmationBox').classList.add('show');
+            this.disabled = true;
+            this.textContent = 'Submitted ✅';
+            // Optionally reset form
+        });
+
+        // ============================
+        // NAVIGATION
+        // ============================
+        document.getElementById('prevMonth').addEventListener('click', function() {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar();
+            // Reset selection
+            selectedDate = null;
+            selectedTime = null;
+            document.getElementById('timeSlots').innerHTML = `<p style="color:#999;"><span data-lang="reservation.choose_date">Please select a date first.</span></p>`;
+        });
+        document.getElementById('nextMonth').addEventListener('click', function() {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar();
+            selectedDate = null;
+            selectedTime = null;
+            document.getElementById('timeSlots').innerHTML = `<p style="color:#999;"><span data-lang="reservation.choose_date">Please select a date first.</span></p>`;
+        });
+
+        // ============================
+        // LOGIN STATUS (for user display)
+        // ============================
+        function checkLoginStatus() {
+            const user = localStorage.getItem('currentUser');
+            const display = document.getElementById('user-display');
+            if (user && display) {
+                const data = JSON.parse(user);
+                display.innerHTML = `<a href="customer-orders.html"><i class="fas fa-user"></i> ${data.name}</a><a href="#" onclick="logout()" style="font-size:14px;"><i class="fas fa-sign-out-alt"></i></a>`;
+            }
+        }
+        function logout() { localStorage.removeItem('currentUser'); window.location.href='index.html'; }
+
+        // ============================
+        // INIT
+        // ============================
+        document.addEventListener('DOMContentLoaded', function() {
+            renderCalendar();
+            loadPackagesDropdown();
+            preSelectPackage();
+            checkLoginStatus();
+            // Apply language after content loads
+            setTimeout(function() {
+                if (typeof applyLanguage === 'function') {
+                    applyLanguage();
+                }
+            }, 150);
+
+            // Reset selections
+            selectedDate = null;
+            selectedTime = null;
+        });
+    </script>
+</body>
+</html>

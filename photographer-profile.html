@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photographer Profile - MemogramHK</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .profile-container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+        
+        .profile-header {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+        
+        .profile-avatar {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 64px;
+            color: white;
+            flex-shrink: 0;
+        }
+        
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        
+        .profile-info {
+            flex: 1;
+        }
+        
+        .profile-info h1 {
+            font-size: 32px;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .profile-info .specialty {
+            color: #667eea;
+            font-size: 18px;
+            font-weight: 500;
+        }
+        
+        .profile-info .location {
+            color: #666;
+            margin: 10px 0;
+        }
+        
+        .profile-info .bio {
+            color: #555;
+            line-height: 1.8;
+            margin: 15px 0;
+        }
+        
+        .profile-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 8px;
+        }
+        
+        .profile-details .detail-item {
+            text-align: center;
+        }
+        
+        .profile-details .detail-item .label {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .profile-details .detail-item .value {
+            color: #333;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .contact-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #f1f1f1;
+        }
+        
+        .contact-section .btn-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .demo-gallery {
+            margin-top: 30px;
+        }
+        
+        .demo-gallery h3 {
+            margin-bottom: 20px;
+        }
+        
+        .demo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .demo-grid img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        
+        .tag-list {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 10px 0;
+        }
+        
+        .tag-list .tag {
+            background: #f0f4ff;
+            color: #667eea;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+        
+        .not-found {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .not-found i {
+            font-size: 80px;
+            color: #ddd;
+        }
+    </style>
+
+    <!-- Firebase SDKs (compat version – easy to use) -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+
+<!-- Your Firebase config -->
+<script src="js/firebase-config.js"></script>
+</head>
+
+<!-- Language Support -->
+<script src="js/language.js"></script>
+
+<body>
+    <!-- ===== NAVIGATION (with dropdown) ===== -->
+    <div class="ribbon">
+        <div class="logo"><img src="images/logo.png" alt="memogram logo"></div>
+        <div class="nav-links">
+            <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
+            <div class="dropdown">
+                <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
+                <div class="dropdown-content">
+                    <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
+                    <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+                </div>
+            </div>
+            <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
+            <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
+            <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
+            <button id="languageToggle" class="lang-btn">繁體</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <a href="index.html#photographers" class="back-link">
+            <i class="fas fa-arrow-left"></i> Back to Photographers
+        </a>
+        
+        <div id="profileContainer" class="profile-container">
+            <!-- Profile will be loaded here -->
+        </div>
+    </div>
+
+    <script>
+        // Get photographer ID from URL
+        function getPhotographerId() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('id');
+        }
+        
+        // Load photographer profile
+        function loadPhotographerProfile() {
+            const container = document.getElementById('profileContainer');
+            const photographerId = getPhotographerId();
+            
+            if (!photographerId) {
+                container.innerHTML = `
+                    <div class="not-found">
+                        <i class="fas fa-user-slash"></i>
+                        <h2>No photographer specified</h2>
+                        <p>Please go back and select a photographer</p>
+                        <a href="index.html#photographers" class="action-button primary mt-20" style="display: inline-flex; width: auto;">
+                            <i class="fas fa-arrow-left"></i> Go Back
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Get photographers from localStorage
+            const photographers = JSON.parse(localStorage.getItem('photographers')) || [];
+            const photographer = photographers.find(p => p.id === photographerId);
+            
+            if (!photographer) {
+                container.innerHTML = `
+                    <div class="not-found">
+                        <i class="fas fa-user-slash"></i>
+                        <h2>Photographer Not Found</h2>
+                        <p>The photographer you're looking for doesn't exist or has been removed.</p>
+                        <a href="index.html#photographers" class="action-button primary mt-20" style="display: inline-flex; width: auto;">
+                            <i class="fas fa-arrow-left"></i> View All Photographers
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Build profile HTML
+            let html = `
+                <div class="profile-header">
+                    <div class="profile-avatar">
+                        ${photographer.avatar ? `<img src="${photographer.avatar}" alt="${photographer.name}">` : `<i class="fas fa-camera"></i>`}
+                    </div>
+                    <div class="profile-info">
+                        <h1>${photographer.name}</h1>
+                        <div class="specialty">${photographer.specialty}</div>
+                        <div class="location">
+                            <i class="fas fa-map-marker-alt"></i> ${photographer.location || 'Hong Kong'}
+                        </div>
+                        ${photographer.tags && photographer.tags.length > 0 ? `
+                            <div class="tag-list">
+                                ${photographer.tags.map(tag => `<span class="tag">#${tag}</span>`).join('')}
+                            </div>
+                        ` : ''}
+                        <div class="bio">${photographer.bio || 'Professional photographer based in Hong Kong.'}</div>
+                    </div>
+                </div>
+                
+                <div class="profile-details">
+                    <div class="detail-item">
+                        <div class="label">Price Range</div>
+                        <div class="value">${photographer.priceRange || 'On request'}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="label">Experience</div>
+                        <div class="value">${photographer.experience || 'N/A'} years</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="label">Member Since</div>
+                        <div class="value">${new Date(photographer.registeredAt).toLocaleDateString('en-HK')}</div>
+                    </div>
+                </div>
+            `;
+            
+            // Demo photos
+            if (photographer.demoPhotos && photographer.demoPhotos.length > 0) {
+                html += `
+                    <div class="demo-gallery">
+                        <h3><i class="fas fa-images"></i> Portfolio</h3>
+                        <div class="demo-grid">
+                            ${photographer.demoPhotos.map(photo => `
+                                <img src="${photo}" alt="Portfolio photo">
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Contact section
+            html += `
+                <div class="contact-section">
+                    <h3>Contact & Collaboration</h3>
+                    <div style="margin: 15px 0;">
+                        <p><i class="fas fa-envelope"></i> <strong>Email:</strong> ${photographer.email || 'Not provided'}</p>
+                        <p><i class="fas fa-phone"></i> <strong>Phone:</strong> ${photographer.phone || 'Not provided'}</p>
+                    </div>
+                    
+                    <div class="btn-group">
+                        <button class="action-button primary" onclick="contactPhotographer('${photographer.id}')">
+                            <i class="fas fa-envelope"></i> Contact for Collaboration
+                        </button>
+                        <button class="action-button secondary" onclick="window.location.href='products.html'">
+                            <i class="fas fa-print"></i> Order Prints
+                        </button>
+                        <button class="action-button secondary" onclick="window.history.back()">
+                            <i class="fas fa-arrow-left"></i> Go Back
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+        
+        // Contact photographer
+        function contactPhotographer(photographerId) {
+            // Get photographer data
+            const photographers = JSON.parse(localStorage.getItem('photographers')) || [];
+            const photographer = photographers.find(p => p.id === photographerId);
+            
+            if (!photographer) {
+                alert('Photographer not found');
+                return;
+            }
+            
+            // Show contact modal or redirect
+            alert(`Contacting ${photographer.name}\n\nEmail: ${photographer.email || 'Not provided'}\nPhone: ${photographer.phone || 'Not provided'}\n\nPlease reach out directly for collaboration inquiries.`);
+        }
+        
+        // Check login status
+        function checkLoginStatus() {
+            const user = localStorage.getItem('currentUser');
+            const userDisplay = document.getElementById('user-display');
+            
+            if (user && userDisplay) {
+                const userData = JSON.parse(user);
+                userDisplay.innerHTML = `
+                    <a href="customer-orders.html">
+                        <i class="fas fa-user"></i> ${userData.name}
+                    </a>
+                    <a href="#" onclick="logout()" style="font-size: 14px;">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </a>
+                `;
+            }
+        }
+        
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'index.html';
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPhotographerProfile();
+            checkLoginStatus();
+        });
+    </script>
+</body>
+</html>

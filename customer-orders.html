@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders - MemogramHK</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<!-- Firebase SDKs (compat version – easy to use) -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+
+<!-- Your Firebase config -->
+<script src="js/firebase-config.js"></script>
+
+</head>
+
+<!-- Language Support -->
+<script src="js/language.js"></script>
+
+<body>
+     <!-- ===== NAVIGATION (with dropdown) ===== -->
+    <div class="ribbon">
+    <a href="index.html" class="logo">
+        <img src="images/logo.png" alt="memogram logo">
+    </a>
+    <div class="nav-links">
+        <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
+        <div class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
+            <div class="dropdown-content">
+                <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
+                <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+            </div>
+        </div>
+        <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
+        <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
+        <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
+        <button id="languageToggle" class="lang-btn">繁體</button>
+    </div>
+</div>
+
+    <div class="container">
+        <!-- If not logged in -->
+        <div id="not-logged-in" class="form-container" style="display: none;">
+            <h2 class="form-title" data-lang="customer_orders.view_title">View Your Orders</h2>
+            <p style="text-align: center; color: #666; margin-bottom: 30px;" data-lang="customer_orders.login_required">
+                Please login to view your order history
+            </p>
+            
+            <div style="text-align: center;">
+                <a href="login.html" class="action-button primary" style="display: inline-flex; width: auto;">
+                    <i class="fas fa-sign-in-alt"></i> <span data-lang="customer_orders.login_button">Login to View Orders</span>
+                </a>
+                <a href="register.html" class="action-button secondary" style="display: inline-flex; width: auto; margin-left: 15px;">
+                    <i class="fas fa-user-plus"></i> <span data-lang="customer_orders.register_button">Create Account</span>
+                </a>
+            </div>
+        </div>
+        
+        <!-- If logged in -->
+        <div id="customer-orders" style="display: none;">
+            <h1 class="page-title" data-lang="customer_orders.page_title">My Orders</h1>
+            <p class="page-subtitle" data-lang="customer_orders.page_subtitle">Track your photo print orders and view order history</p>
+            
+            <!-- Customer Info -->
+            <div class="cart-container" id="customer-info">
+                <!-- Customer info will be loaded here -->
+            </div>
+            
+            <!-- Orders List -->
+            <div class="cart-container mt-30">
+                <h2 class="section-title" data-lang="customer_orders.order_history">Order History</h2>
+                
+                <div id="orders-list">
+                    <!-- Orders will be loaded here -->
+                    <div class="text-center" style="padding: 40px; color: #666;">
+                        <i class="fas fa-clipboard-list" style="font-size: 60px; margin-bottom: 20px; color: #ddd;"></i>
+                        <h3 data-lang="customer_orders.no_orders">No orders yet</h3>
+                        <p data-lang="customer_orders.no_orders_desc">Your orders will appear here after you place an order</p>
+                        <a href="products.html" class="action-button primary mt-20" style="display: inline-flex; width: auto;">
+                            <i class="fas fa-shopping-bag"></i> <span data-lang="customer_orders.start_shopping">Start Shopping</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="cart-container mt-30">
+                <h2 class="section-title" data-lang="customer_orders.quick_actions">Quick Actions</h2>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 20px;">
+                    <a href="products.html" class="action-button primary" style="text-align: center;">
+                        <i class="fas fa-shopping-bag"></i> <span data-lang="customer_actions.order_more">Order More Prints</span>
+                    </a>
+                    <button class="action-button secondary" onclick="updateProfile()">
+                        <i class="fas fa-user-edit"></i> <span data-lang="customer_actions.update_profile">Update Profile</span>
+                    </button>
+                    <button class="action-button secondary" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> <span data-lang="nav.logout">Logout</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== FOOTER ===== -->
+    <footer style="background:#333; color:white; padding:40px 0; margin-top:60px;">
+        <div class="container" style="display:flex; justify-content:space-between; flex-wrap:wrap;">
+            <div><h3 data-lang="footer.title">MemogramHK</h3><p data-lang="footer.subtitle">Professional photo printing services</p></div>
+            <div><h4 data-lang="footer.shipping">Shipping Methods</h4>
+                <p><i class="fas fa-shipping-fast"></i> <span data-lang="footer.sf_express">SF Express</span></p>
+                <p><i class="fas fa-mail-bulk"></i> <span data-lang="footer.hk_post">Hong Kong Post Office</span></p>
+                <p><i class="fas fa-map-marker-alt"></i> <span data-lang="footer.pickup">Pick up at Tsuen Wan Station</span></p>
+            </div>
+            <div><h4 data-lang="footer.contact">Contact</h4>
+                <p><i class="fas fa-phone"></i> <span data-lang="footer.phone">+852 6284 1694</span></p>
+                <p><i class="fas fa-clock"></i> <span data-lang="footer.hours">Mon-Sat: 8am-5pm</span></p>
+                <p><i class="fas fa-envelope"></i> <span data-lang="footer.email">info@memogramhk.com</span></p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // Check login status
+        function checkLoginStatus() {
+            const currentUser = localStorage.getItem('currentUser');
+            const notLoggedInDiv = document.getElementById('not-logged-in');
+            const customerOrdersDiv = document.getElementById('customer-orders');
+            
+            if (currentUser) {
+                notLoggedInDiv.style.display = 'none';
+                customerOrdersDiv.style.display = 'block';
+                loadCustomerInfo();
+                loadCustomerOrders();
+            } else {
+                notLoggedInDiv.style.display = 'block';
+                customerOrdersDiv.style.display = 'none';
+            }
+        }
+
+        // Load customer information
+        function loadCustomerInfo() {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            const customerInfoDiv = document.getElementById('customer-info');
+            
+            if (!currentUser) return;
+            
+            const allOrders = JSON.parse(localStorage.getItem('orders')) || [];
+            const customerOrders = allOrders.filter(order => 
+                order.customerNumber === currentUser.customerNumber
+            );
+            
+            const totalOrders = customerOrders.length;
+            const totalPhotos = customerOrders.reduce((sum, order) => {
+                return sum + order.items.reduce((itemSum, item) => itemSum + item.quantity, 0);
+            }, 0);
+            const totalSpent = customerOrders.reduce((sum, order) => {
+                return sum + parseFloat(order.total.replace('HK$ ', '') || 0);
+            }, 0);
+            
+            customerInfoDiv.innerHTML = `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 30px;">
+                    <div>
+                        <h3 style="color: #333; margin-bottom: 15px;" data-lang="customer_orders.customer_info">Customer Information</h3>
+                        <p style="color: #666; margin-bottom: 8px;">
+                            <i class="fas fa-user" style="color: #667eea; width: 20px;"></i>
+                            <strong data-lang="register.name">Name:</strong> ${currentUser.name}
+                        </p>
+                        <p style="color: #666; margin-bottom: 8px;">
+                            <i class="fas fa-phone" style="color: #667eea; width: 20px;"></i>
+                            <strong data-lang="login.phone">Phone:</strong> ${currentUser.phone}
+                        </p>
+                        <p style="color: #666; margin-bottom: 8px;">
+                            <i class="fas fa-id-card" style="color: #667eea; width: 20px;"></i>
+                            <strong data-lang="customer_orders.customer_number">Customer #:</strong> ${currentUser.customerNumber}
+                        </p>
+                        ${currentUser.email ? `
+                            <p style="color: #666; margin-bottom: 8px;">
+                                <i class="fas fa-envelope" style="color: #667eea; width: 20px;"></i>
+                                <strong data-lang="register.email">Email:</strong> ${currentUser.email}
+                            </p>
+                        ` : ''}
+                    </div>
+                    
+                    <div>
+                        <h3 style="color: #333; margin-bottom: 15px;" data-lang="customer_orders.order_stats">Order Statistics</h3>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                            <div style="background: #f0f4ff; padding: 15px; border-radius: 8px; text-align: center;">
+                                <div style="font-size: 24px; font-weight: bold; color: #667eea;">${totalOrders}</div>
+                                <div style="color: #666; font-size: 14px;" data-lang="customer_orders.total_orders">Total Orders</div>
+                            </div>
+                            <div style="background: #f0f4ff; padding: 15px; border-radius: 8px; text-align: center;">
+                                <div style="font-size: 24px; font-weight: bold; color: #667eea;">${totalPhotos}</div>
+                                <div style="color: #666; font-size: 14px;" data-lang="customer_orders.total_photos">Photos Printed</div>
+                            </div>
+                            <div style="background: #f0f4ff; padding: 15px; border-radius: 8px; text-align: center; grid-column: span 2;">
+                                <div style="font-size: 24px; font-weight: bold; color: #667eea;">HK$ ${totalSpent.toFixed(2)}</div>
+                                <div style="color: #666; font-size: 14px;" data-lang="customer_orders.total_spent">Total Spent</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Load customer orders
+        function loadCustomerOrders() {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            const ordersListDiv = document.getElementById('orders-list');
+            
+            if (!currentUser) return;
+            
+            const allOrders = JSON.parse(localStorage.getItem('orders')) || [];
+            const customerOrders = allOrders.filter(order => 
+                order.customerNumber === currentUser.customerNumber
+            );
+            
+            if (customerOrders.length === 0) {
+                return; // default "no orders" message remains
+            }
+            
+            customerOrders.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            let html = '';
+            
+            customerOrders.forEach(order => {
+                const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
+                
+                html += `
+                    <div class="cart-item" style="flex-direction: column; align-items: flex-start; gap: 15px;">
+                        <div style="display: flex; justify-content: space-between; width: 100%; flex-wrap: wrap;">
+                            <div>
+                                <h3 style="margin: 0; color: #333;">${order.orderNumber}</h3>
+                                <p style="color: #666; margin: 5px 0 0;">${order.date}</p>
+                            </div>
+                            <div style="text-align: right;">
+                                <span class="status-badge ${order.status === 'completed' ? 'status-completed' : 'status-processing'}">
+                                    ${order.status === 'completed' ? 'Completed' : 'Processing'}
+                                </span>
+                                <div style="font-size: 20px; font-weight: bold; color: #667eea; margin-top: 5px;">
+                                    ${order.total}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="width: 100%;">
+                            <div style="color: #666; margin-bottom: 10px;">
+                                <i class="fas fa-box"></i> ${totalItems} photos | 
+                                <i class="fas fa-shipping-fast"></i> ${order.shipping ? order.shipping.replace('-', ' ').toUpperCase() : 'Pickup'}
+                            </div>
+                            
+                            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                                <button class="action-button secondary" onclick="viewOrderDetails('${order.orderNumber}')" style="padding: 8px 15px;">
+                                    <i class="fas fa-eye"></i> <span data-lang="customer_orders.view_details">View Details</span>
+                                </button>
+                                <button class="action-button secondary" onclick="reorder('${order.orderNumber}')" style="padding: 8px 15px;">
+                                    <i class="fas fa-redo"></i> <span data-lang="customer_orders.reorder">Reorder</span>
+                                </button>
+                                ${order.status === 'processing' ? `
+                                    <button class="action-button secondary" onclick="contactSupport('${order.orderNumber}')" style="padding: 8px 15px;">
+                                        <i class="fas fa-question-circle"></i> <span data-lang="customer_orders.contact_support">Contact Support</span>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            ordersListDiv.innerHTML = html;
+        }
+
+        // View order details
+        function viewOrderDetails(orderNumber) {
+            const orders = JSON.parse(localStorage.getItem('orders')) || [];
+            const order = orders.find(o => o.orderNumber === orderNumber);
+            if (!order) { alert('Order not found'); return; }
+            
+            let details = `Order #${order.orderNumber}\n`;
+            details += `Date: ${order.date}\n`;
+            details += `Status: ${order.status}\n`;
+            details += `Shipping: ${order.shipping ? order.shipping.replace('-', ' ').toUpperCase() : 'Pickup'}\n`;
+            details += `Address: ${order.address || 'Pickup at Tsuen Wan Station'}\n\nItems:\n`;
+            order.items.forEach(item => {
+                details += `- ${item.name}: ${item.quantity} × HK$${item.price} = HK$${(item.quantity * item.price).toFixed(2)}\n`;
+            });
+            details += `\nTotal: ${order.total}`;
+            alert(details);
+        }
+
+        // Reorder
+        function reorder(orderNumber) {
+            const orders = JSON.parse(localStorage.getItem('orders')) || [];
+            const order = orders.find(o => o.orderNumber === orderNumber);
+            if (!order) { alert('Order not found'); return; }
+            if (confirm('Add all items from this order to your cart?')) {
+                localStorage.setItem('cart', JSON.stringify(order.items));
+                window.location.href = 'cart.html';
+            }
+        }
+
+        // Contact support
+        function contactSupport(orderNumber) {
+            const phone = '1234 5678';
+            alert(`Contact our support team:\n\nPhone: ${phone}\n\nPlease mention order #${orderNumber}`);
+        }
+
+        // Update profile
+        function updateProfile() {
+            alert('Update Profile feature would be implemented here.\n\nThis would open a form to update your name, email, and password.');
+        }
+
+        // Logout
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'index.html';
+        }
+
+        // Update cart count
+        function updateCartCount() {
+            const cart = JSON.parse(localStorage.getItem('cart')) || [];
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            document.getElementById('cart-count').textContent = totalItems;
+        }
+
+        // ===== INIT =====
+        document.addEventListener('DOMContentLoaded', function() {
+            checkLoginStatus();
+            updateCartCount();
+            
+            // Update user display if logged in
+            const currentUser = localStorage.getItem('currentUser');
+            const userDisplay = document.getElementById('user-display');
+            if (currentUser && userDisplay) {
+                const userData = JSON.parse(currentUser);
+                userDisplay.innerHTML = `
+                    <a href="customer-orders.html">
+                        <i class="fas fa-user"></i> ${userData.name}
+                    </a>
+                    <a href="#" onclick="logout()" style="font-size: 14px;">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </a>
+                `;
+            }
+            
+            // Apply language
+            if (typeof applyLanguage === 'function') {
+                setTimeout(applyLanguage, 100);
+            }
+        });
+    </script>
+</body>
+</html>

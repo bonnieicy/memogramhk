@@ -1,0 +1,126 @@
+<!-- Simple Product Management -->
+<div class="admin-container">
+    <h2>Product Management</h2>
+    
+    <!-- Current Products -->
+    <div id="current-products">
+        <h3>Current Products</h3>
+        <!-- Products load here -->
+    </div>
+    
+    <!-- Add New Product -->
+    <div class="form-container" style="max-width: 600px;">
+        <h3>Add/Edit Product</h3>
+        <form id="product-form">
+            <div class="form-group">
+                <label>Product ID (2R/3R/4R)</label>
+                <input type="text" id="product-id" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Product Name</label>
+                <input type="text" id="product-name" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Price (HK$)</label>
+                <input type="number" step="0.1" id="product-price" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Size Description</label>
+                <input type="text" id="product-size" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Image URL</label>
+                <input type="text" id="product-image">
+            </div>
+            
+            <button type="submit" class="form-button">Save Product</button>
+        </form>
+    </div>
+</div>
+
+<script>
+// Product Management JavaScript
+const products = JSON.parse(localStorage.getItem('products')) || {
+    '2R': { name: '2R Photo Print', price: 2.5, size: '2.5" x 3.5"' },
+    '3R': { name: '3R Photo Print', price: 3.5, size: '3.5" x 5"' },
+    '4R': { name: '4R Photo Print', price: 4.5, size: '4" x 6"' }
+};
+
+// Display current products
+function displayProducts() {
+    const container = document.getElementById('current-products');
+    let html = '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">';
+    
+    Object.keys(products).forEach(id => {
+        const p = products[id];
+        html += `
+            <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                <h4>${p.name} (${id})</h4>
+                <p>Price: HK$ ${p.price}</p>
+                <p>Size: ${p.size}</p>
+                <button onclick="editProduct('${id}')" style="background: #667eea; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-top: 10px;">
+                    Edit
+                </button>
+                ${id !== '2R' && id !== '3R' && id !== '4R' ? `
+                    <button onclick="deleteProduct('${id}')" style="background: #e53e3e; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-top: 10px; margin-left: 10px;">
+                        Delete
+                    </button>
+                ` : ''}
+            </div>
+        `;
+    });
+    
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+// Save product
+document.getElementById('product-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const product = {
+        id: document.getElementById('product-id').value,
+        name: document.getElementById('product-name').value,
+        price: parseFloat(document.getElementById('product-price').value),
+        size: document.getElementById('product-size').value,
+        image: document.getElementById('product-image').value || `https://via.placeholder.com/300x200/667eea/ffffff?text=${document.getElementById('product-id').value}`
+    };
+    
+    products[product.id] = product;
+    localStorage.setItem('products', JSON.stringify(products));
+    
+    // Update website products
+    localStorage.setItem('website_products', JSON.stringify(products));
+    
+    alert('Product saved!');
+    displayProducts();
+    this.reset();
+});
+
+// Edit product
+function editProduct(id) {
+    const product = products[id];
+    document.getElementById('product-id').value = id;
+    document.getElementById('product-name').value = product.name;
+    document.getElementById('product-price').value = product.price;
+    document.getElementById('product-size').value = product.size;
+    document.getElementById('product-image').value = product.image || '';
+}
+
+// Delete product
+function deleteProduct(id) {
+    if (confirm(`Delete product ${id}?`)) {
+        delete products[id];
+        localStorage.setItem('products', JSON.stringify(products));
+        localStorage.setItem('website_products', JSON.stringify(products));
+        displayProducts();
+    }
+}
+
+// Initialize
+displayProducts();
+</script>
