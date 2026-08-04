@@ -265,39 +265,39 @@
         }
     </style>
 
-   <!-- Firebase SDKs (compat version – easy to use) -->
+    <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 
-    <!-- Your Firebase config -->
-    <script src="js/firebase-config.js"></script> 
+    <script src="js/firebase-config.js"></script>
+    <script src="js/db-service.js"></script>
+    <script src="js/language.js"></script>
 </head>
 
-<script src="js/language.js"></script>
-
 <body>
-     <!-- ===== NAVIGATION (with dropdown) ===== -->
-   <div class="ribbon">
-    <a href="index.html" class="logo">
-        <img src="images/logo.png" alt="memogram logo">
-    </a>
-    <div class="nav-links">
-        <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
-        <div class="dropdown">
-            <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
-            <div class="dropdown-content">
-                <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
-                <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+    <!-- ===== NAVIGATION ===== -->
+    <div class="ribbon">
+        <a href="index.html" class="logo">
+            <img src="images/logo.png" alt="memogram logo">
+        </a>
+        <div class="nav-links">
+            <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
+            <div class="dropdown">
+                <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
+                <div class="dropdown-content">
+                    <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
+                    <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+                </div>
             </div>
+            <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
+            <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
+            <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
+            <button id="languageToggle" class="lang-btn">繁體</button>
         </div>
-        <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
-        <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
-        <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
-        <button id="languageToggle" class="lang-btn">繁體</button>
     </div>
-</div>
+
     <!-- Main Content -->
     <div class="container">
         <!-- Hero -->
@@ -346,7 +346,7 @@
                 Why choose MemogramHK for your photo needs
             </p>
             <div class="highlights-grid" id="highlightsContainer">
-                <!-- Loaded by JS from localStorage or defaults -->
+                <!-- Loaded by JavaScript from Firestore -->
             </div>
         </div>
 
@@ -357,7 +357,7 @@
                 Everything you need to know about our services
             </p>
             <div class="faq-container" id="faqContainer">
-                <!-- Loaded by JS from localStorage or defaults -->
+                <!-- Loaded by JavaScript from Firestore -->
             </div>
         </div>
 
@@ -368,7 +368,7 @@
                 Get in touch with us for any inquiries or bookings
             </p>
             <div class="contact-grid" id="contactGrid">
-                <!-- Loaded by JS from localStorage or defaults -->
+                <!-- Loaded by JavaScript from Firestore -->
             </div>
         </div>
     </div>
@@ -396,7 +396,7 @@
             </div>
             <!-- Social Links -->
             <div class="social-links" id="socialLinks">
-                <!-- Loaded by JS from localStorage or defaults -->
+                <!-- Loaded by JavaScript from Firestore -->
             </div>
             <div style="text-align:center; padding-top:20px; border-top:1px solid #444; margin-top:20px;">
                 <p>&copy; 2026 MemogramHK. <span data-lang="footer.copyright">All rights reserved.</span></p>
@@ -405,73 +405,107 @@
     </footer>
 
     <script>
-        // ===== LOAD HOME ADS =====
-        function loadHomeAds() {
-            const ads = JSON.parse(localStorage.getItem('homeAds'));
-            if (ads) {
-                if (ads.photoPrinting) document.getElementById('adPhotoImg').src = ads.photoPrinting;
-                if (ads.idPhoto) document.getElementById('adIdPhotoImg').src = ads.idPhoto;
+        // ============================
+        // LOAD HOME ADS (FIRESTORE)
+        // ============================
+        async function loadHomeAds() {
+            try {
+                const config = await dbService.getSiteConfig();
+                const ads = config?.homeAds || {};
+                if (ads.photoPrinting) {
+                    document.getElementById('adPhotoImg').src = ads.photoPrinting;
+                }
+                if (ads.idPhoto) {
+                    document.getElementById('adIdPhotoImg').src = ads.idPhoto;
+                }
+            } catch (error) {
+                console.error('Error loading home ads:', error);
             }
         }
 
-        // ===== LOAD MEMO =====
-        function loadMemo() {
-            const memo = localStorage.getItem('homeMemo');
-            const banner = document.getElementById('memo-banner');
-            const content = document.getElementById('memo-content');
-            if (memo && memo.trim() !== '') {
-                content.innerHTML = memo;
-                banner.style.display = 'block';
-            } else {
-                banner.style.display = 'none';
+        // ============================
+        // LOAD MEMO (FIRESTORE)
+        // ============================
+        async function loadMemo() {
+            try {
+                const config = await dbService.getSiteConfig();
+                const memo = config?.homeMemo || '';
+                const banner = document.getElementById('memo-banner');
+                const content = document.getElementById('memo-content');
+                if (memo && memo.trim() !== '') {
+                    content.innerHTML = memo;
+                    banner.style.display = 'block';
+                } else {
+                    banner.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error loading memo:', error);
             }
         }
 
-        // ===== HIGHLIGHTS =====
-        function loadHighlights() {
+        // ============================
+        // HIGHLIGHTS (FIRESTORE)
+        // ============================
+        async function loadHighlights() {
             const container = document.getElementById('highlightsContainer');
-            let highlights = JSON.parse(localStorage.getItem('highlights'));
-            if (!highlights || highlights.length === 0) {
-                highlights = [
-                    { icon: 'fa-camera', title: 'Professional Studio Equipment', desc: 'We use professional-grade studio lighting and cameras for the best results.' },
-                    { icon: 'fa-wand-magic-sparkles', title: 'AI + Manual Retouching', desc: 'Combining AI technology with expert manual retouching for natural, flawless results.' },
-                    { icon: 'fa-dollar-sign', title: 'Flexible Pricing', desc: 'Pay only for what you need with our à la carte pricing starting at HK$ 50.' }
-                ];
-                localStorage.setItem('highlights', JSON.stringify(highlights));
+            try {
+                const config = await dbService.getSiteConfig();
+                let highlights = config?.highlights;
+                if (!highlights || highlights.length === 0) {
+                    // Set defaults if none exist
+                    highlights = [
+                        { icon: 'fa-camera', title: 'Professional Studio Equipment', desc: 'We use professional-grade studio lighting and cameras for the best results.' },
+                        { icon: 'fa-wand-magic-sparkles', title: 'AI + Manual Retouching', desc: 'Combining AI technology with expert manual retouching for natural, flawless results.' },
+                        { icon: 'fa-dollar-sign', title: 'Flexible Pricing', desc: 'Pay only for what you need with our à la carte pricing starting at HK$ 50.' }
+                    ];
+                    await dbService.updateSiteConfig({ highlights });
+                }
+                container.innerHTML = highlights.map((h, i) => `
+                    <div class="highlight-item">
+                        <div class="number">${String(i+1).padStart(2, '0')}</div>
+                        <div class="icon"><i class="fas ${h.icon}"></i></div>
+                        <h3>${h.title}</h3>
+                        <p>${h.desc}</p>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading highlights:', error);
+                container.innerHTML = '<p style="text-align:center;color:#999;">Unable to load highlights.</p>';
             }
-            container.innerHTML = highlights.map((h, i) => `
-                <div class="highlight-item">
-                    <div class="number">${String(i+1).padStart(2, '0')}</div>
-                    <div class="icon"><i class="fas ${h.icon}"></i></div>
-                    <h3>${h.title}</h3>
-                    <p>${h.desc}</p>
-                </div>
-            `).join('');
         }
 
-        // ===== FAQ =====
-        function loadFAQ() {
+        // ============================
+        // FAQ (FIRESTORE)
+        // ============================
+        async function loadFAQ() {
             const container = document.getElementById('faqContainer');
-            let faqs = JSON.parse(localStorage.getItem('faqs'));
-            if (!faqs || faqs.length === 0) {
-                faqs = [
-                    { q: 'What services do you offer?', a: 'We offer professional ID photo services (Hong Kong passport, China Travel Permit, BNO, US passport, etc.), student photos, CV photos, professional headshots, family portraits, pet photography, and corporate on-site shoots.' },
-                    { q: 'What makes your ID photo service special?', a: 'We use professional studio lighting and cameras, combined with AI-enhanced retouching for natural, high-quality results. Most photos are ready in as little as 15 minutes.' },
-                    { q: 'Do I need to book an appointment?', a: 'For ID photos, we welcome walk-ins during business hours. For other types of shoots, we recommend contacting us in advance to secure a time slot.' },
-                    { q: 'Where are your locations?', a: 'We have three locations in Hong Kong: Sheung Wan, Kwai Hing, and Tuen Mun, all conveniently located near China Travel Service offices.' }
-                ];
-                localStorage.setItem('faqs', JSON.stringify(faqs));
-            }
-            container.innerHTML = faqs.map((f, i) => `
-                <div class="faq-item">
-                    <div class="faq-question" onclick="toggleFAQ(this)">
-                        <span>${f.q}</span>
-                        <i class="fas fa-chevron-down"></i>
+            try {
+                const config = await dbService.getSiteConfig();
+                let faqs = config?.faqs;
+                if (!faqs || faqs.length === 0) {
+                    faqs = [
+                        { q: 'What services do you offer?', a: 'We offer professional ID photo services (Hong Kong passport, China Travel Permit, BNO, US passport, etc.), student photos, CV photos, professional headshots, family portraits, pet photography, and corporate on-site shoots.' },
+                        { q: 'What makes your ID photo service special?', a: 'We use professional studio lighting and cameras, combined with AI-enhanced retouching for natural, high-quality results. Most photos are ready in as little as 15 minutes.' },
+                        { q: 'Do I need to book an appointment?', a: 'For ID photos, we welcome walk-ins during business hours. For other types of shoots, we recommend contacting us in advance to secure a time slot.' },
+                        { q: 'Where are your locations?', a: 'We have three locations in Hong Kong: Sheung Wan, Kwai Hing, and Tuen Mun, all conveniently located near China Travel Service offices.' }
+                    ];
+                    await dbService.updateSiteConfig({ faqs });
+                }
+                container.innerHTML = faqs.map((f, i) => `
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFAQ(this)">
+                            <span>${f.q}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="faq-answer">${f.a}</div>
                     </div>
-                    <div class="faq-answer">${f.a}</div>
-                </div>
-            `).join('');
+                `).join('');
+            } catch (error) {
+                console.error('Error loading FAQ:', error);
+                container.innerHTML = '<p style="text-align:center;color:#999;">Unable to load FAQ.</p>';
+            }
         }
+
         function toggleFAQ(el) {
             const answer = el.nextElementSibling;
             const isOpen = answer.classList.contains('open');
@@ -484,74 +518,94 @@
             }
         }
 
-        // ===== CONTACT =====
-        function loadContact() {
+        // ============================
+        // CONTACT (FIRESTORE)
+        // ============================
+        async function loadContact() {
             const container = document.getElementById('contactGrid');
-            let contact = JSON.parse(localStorage.getItem('contactInfo'));
-            if (!contact) {
-                contact = {
-                    whatsapp: '85262841694',
-                    email: 'hello@memogramhk.com',
-                    phone: '+852 6284 1694',
-                    address: '23/F, Block L, Superluck Industrial Centre Phase II, Tsuen Wan',
-                    hours: 'Mon-Sat: 9AM – 8PM, Sun & Public Holidays: Closed (By Appointment)'
-                };
-                localStorage.setItem('contactInfo', JSON.stringify(contact));
+            try {
+                const config = await dbService.getSiteConfig();
+                let contact = config?.contactInfo;
+                if (!contact) {
+                    contact = {
+                        whatsapp: '85262841694',
+                        email: 'hello@memogramhk.com',
+                        phone: '+852 6284 1694',
+                        address: '23/F, Block L, Superluck Industrial Centre Phase II, Tsuen Wan',
+                        hours: 'Mon-Sat: 9AM – 8PM, Sun & Public Holidays: Closed (By Appointment)'
+                    };
+                    await dbService.updateSiteConfig({ contactInfo: contact });
+                }
+                container.innerHTML = `
+                    <div class="contact-item">
+                        <div class="icon"><i class="fab fa-whatsapp"></i></div>
+                        <h4>WhatsApp</h4>
+                        <p><a href="https://wa.me/${contact.whatsapp}" target="_blank">${contact.whatsapp}</a></p>
+                    </div>
+                    <div class="contact-item">
+                        <div class="icon"><i class="fas fa-envelope"></i></div>
+                        <h4>Email</h4>
+                        <p><a href="mailto:${contact.email}">${contact.email}</a></p>
+                    </div>
+                    <div class="contact-item">
+                        <div class="icon"><i class="fas fa-phone"></i></div>
+                        <h4>Phone</h4>
+                        <p>${contact.phone}</p>
+                    </div>
+                    <div class="contact-item">
+                        <div class="icon"><i class="fas fa-map-marker-alt"></i></div>
+                        <h4>Address</h4>
+                        <p>${contact.address}</p>
+                    </div>
+                    <div class="contact-item">
+                        <div class="icon"><i class="fas fa-clock"></i></div>
+                        <h4>Business Hours</h4>
+                        <p>${contact.hours}</p>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error loading contact:', error);
+                container.innerHTML = '<p style="text-align:center;color:#999;">Unable to load contact information.</p>';
             }
-            container.innerHTML = `
-                <div class="contact-item">
-                    <div class="icon"><i class="fab fa-whatsapp"></i></div>
-                    <h4>WhatsApp</h4>
-                    <p><a href="https://wa.me/${contact.whatsapp}" target="_blank">${contact.whatsapp}</a></p>
-                </div>
-                <div class="contact-item">
-                    <div class="icon"><i class="fas fa-envelope"></i></div>
-                    <h4>Email</h4>
-                    <p><a href="mailto:${contact.email}">${contact.email}</a></p>
-                </div>
-                <div class="contact-item">
-                    <div class="icon"><i class="fas fa-phone"></i></div>
-                    <h4>Phone</h4>
-                    <p>${contact.phone}</p>
-                </div>
-                <div class="contact-item">
-                    <div class="icon"><i class="fas fa-map-marker-alt"></i></div>
-                    <h4>Address</h4>
-                    <p>${contact.address}</p>
-                </div>
-                <div class="contact-item">
-                    <div class="icon"><i class="fas fa-clock"></i></div>
-                    <h4>Business Hours</h4>
-                    <p>${contact.hours}</p>
-                </div>
-            `;
         }
 
-        // ===== SOCIAL LINKS =====
-        function loadSocialLinks() {
+        // ============================
+        // SOCIAL LINKS (FIRESTORE)
+        // ============================
+        async function loadSocialLinks() {
             const container = document.getElementById('socialLinks');
-            let social = JSON.parse(localStorage.getItem('socialLinks'));
-            if (!social) {
-                social = {
-                    facebook: 'https://facebook.com/memogramhk',
-                    instagram: 'https://instagram.com/memogramhk'
-                };
-                localStorage.setItem('socialLinks', JSON.stringify(social));
+            try {
+                const config = await dbService.getSiteConfig();
+                let social = config?.socialLinks;
+                if (!social) {
+                    social = {
+                        facebook: 'https://facebook.com/memogramhk',
+                        instagram: 'https://instagram.com/memogramhk'
+                    };
+                    await dbService.updateSiteConfig({ socialLinks: social });
+                }
+                container.innerHTML = `
+                    <a href="${social.facebook}" target="_blank" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    <a href="${social.instagram}" target="_blank" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                `;
+            } catch (error) {
+                console.error('Error loading social links:', error);
+                container.innerHTML = '';
             }
-            container.innerHTML = `
-                <a href="${social.facebook}" target="_blank" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-                <a href="${social.instagram}" target="_blank" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-            `;
         }
 
-        // ===== CART COUNTER =====
+        // ============================
+        // CART COUNTER
+        // ============================
         function updateCartCount() {
             const cart = JSON.parse(localStorage.getItem('cart')) || [];
             const total = cart.reduce((s, i) => s + (i.quantity||0), 0);
             document.querySelectorAll('.cart-count').forEach(el => el.textContent = total);
         }
 
-        // ===== LOGIN STATUS =====
+        // ============================
+        // LOGIN STATUS
+        // ============================
         function checkLoginStatus() {
             const user = localStorage.getItem('currentUser');
             const display = document.getElementById('user-display');
@@ -562,8 +616,11 @@
         }
         function logout() { localStorage.removeItem('currentUser'); window.location.href='index.html'; }
 
-        // ===== INIT =====
+        // ============================
+        // INIT
+        // ============================
         document.addEventListener('DOMContentLoaded', function() {
+            // Load all data from Firestore
             loadHomeAds();
             loadMemo();
             loadHighlights();
@@ -572,17 +629,14 @@
             loadSocialLinks();
             updateCartCount();
             checkLoginStatus();
-            setTimeout(() => { if (typeof applyLanguage === 'function') applyLanguage(); }, 100);
-        });
 
-        // Ensure language is applied after dynamic content
-setTimeout(function() {
-    if (typeof applyLanguage === 'function') {
-        applyLanguage();
-    } else {
-        console.warn('applyLanguage not found; make sure language.js is loaded.');
-    }
-}, 200);
+            // Apply language
+            setTimeout(function() {
+                if (typeof applyLanguage === 'function') {
+                    applyLanguage();
+                }
+            }, 200);
+        });
     </script>
 </body>
 </html>
