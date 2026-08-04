@@ -106,39 +106,37 @@
     </footer>
 
     <script>
-        function loadPackages() {
-            const container = document.getElementById('packages-container');
-            let packages = JSON.parse(localStorage.getItem('idPackages'));
-            if (!packages || packages.length === 0) {
-                packages = [
-                    { id: 'id-basic', name: 'ID Photo Basic', description: '4 copies, white background', price: 50, image: null },
-                    { id: 'id-cv', name: 'Professional CV Photo', description: '6 copies, retouched', price: 80, image: null },
-                    { id: 'id-passport', name: 'Passport / Visa Photo', description: '6 copies, compliant to standards', price: 70, image: null }
-                ];
-                localStorage.setItem('idPackages', JSON.stringify(packages));
-            }
-            let html = '';
-            packages.forEach(pkg => {
-                const imageHtml = pkg.image ? `<img src="${pkg.image}" alt="${pkg.name}" class="package-image">` : `<div style="height:200px; background:#f0f4ff; display:flex; align-items:center; justify-content:center; border-radius:8px; margin-bottom:15px; color:#999;"><i class="fas fa-image" style="font-size:48px;"></i></div>`;
-                html += `
-                    <div class="package-card">
-                        ${imageHtml}
-                        <h3>${pkg.name}</h3>
-                        <p style="color:#666;">${pkg.description}</p>
-                        <div class="price">HK$ ${pkg.price}</div>
-                        <button class="btn-reserve" onclick="reservePackage('${pkg.id}')">
-                            <i class="fas fa-calendar-plus"></i> Reserve
-                        </button>
-                    </div>
-                `;
-            });
-            container.innerHTML = html;
-        }
 
-        function reservePackage(pkgId) {
-            window.location.href = `reservation.html?package=${pkgId}`;
-        }
-
+//Replaced loadPackages 20260804
+        async function loadPackages() {
+    const container = document.getElementById('packages-container');
+    const config = await dbService.getSiteConfig();
+    let packages = config?.idPackages;
+    if (!packages || packages.length === 0) {
+        packages = [
+            { id: 'id-basic', name: 'ID Photo Basic', description: '4 copies, white background', price: 50, image: null },
+            { id: 'id-cv', name: 'Professional CV Photo', description: '6 copies, retouched', price: 80, image: null },
+            { id: 'id-passport', name: 'Passport / Visa Photo', description: '6 copies, compliant to standards', price: 70, image: null }
+        ];
+        await dbService.updateSiteConfig({ idPackages: packages });
+    }
+    let html = '';
+    packages.forEach(pkg => {
+        const imageHtml = pkg.image ? `<img src="${pkg.image}" alt="${pkg.name}" class="package-image">` : `<div style="height:200px; background:#f0f4ff; display:flex; align-items:center; justify-content:center; border-radius:8px; margin-bottom:15px; color:#999;"><i class="fas fa-image" style="font-size:48px;"></i></div>`;
+        html += `
+            <div class="package-card">
+                ${imageHtml}
+                <h3>${pkg.name}</h3>
+                <p style="color:#666;">${pkg.description}</p>
+                <div class="price">HK$ ${pkg.price}</div>
+                <button class="btn-reserve" onclick="reservePackage('${pkg.id}')">
+                    <i class="fas fa-calendar-plus"></i> Reserve
+                </button>
+            </div>
+        `;
+    });
+    container.innerHTML = html;
+}
         // ===== CHECK LOGIN =====
         function checkLoginStatus() {
             const user = localStorage.getItem('currentUser');

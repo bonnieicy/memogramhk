@@ -529,7 +529,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
-    
+
     <script src="js/firebase-config.js"></script>
     <script src="js/db-service.js"></script>
     <script src="js/language.js"></script>
@@ -580,7 +580,7 @@
                 </button>
             </form>
             <div id="admin-login-message" style="margin-top:20px;text-align:center;"></div>
-            
+
             <!-- Demo Admin Credentials -->
             <div style="margin-top:30px;padding:15px;background:#f8f9ff;border-radius:8px;">
                 <h4 style="margin-bottom:10px;color:#4a5568;"><i class="fas fa-info-circle"></i> <span data-lang="admin.demo_credentials">Demo Admin Login</span></h4>
@@ -840,7 +840,7 @@
                     <div style="margin-bottom:40px; padding:20px; background:#f8f9ff; border-radius:12px;">
                         <h3><i class="fas fa-id-card"></i> <span data-lang="admin.id_packages">ID Photo Packages</span></h3>
                         <p style="color:#666;" data-lang="admin.id_packages_desc">Manage ID photo packages with images, name, description, and price.</p>
-                        
+
                         <!-- Add Package Form -->
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
                             <div>
@@ -928,40 +928,58 @@
     <!-- ===== JAVASCRIPT ===== -->
     <script>
         // ============================
+        // CHECK ADMIN LOGIN STATUS
+        // ============================
+        function checkAdminLogin() {
+            const isAdmin = localStorage.getItem('isAdmin');
+            const adminLoginDiv = document.getElementById('admin-login');
+            const adminDashboardDiv = document.getElementById('admin-dashboard');
+
+            if (isAdmin === 'true') {
+                adminLoginDiv.style.display = 'none';
+                adminDashboardDiv.style.display = 'block';
+                loadAdminData(); // load orders, customers, products, etc.
+            } else {
+                adminLoginDiv.style.display = 'block';
+                adminDashboardDiv.style.display = 'none';
+            }
+        }
+
+        // ============================
         // ADMIN LOGIN WITH AUTO-CREATE
         // ============================
 
         document.getElementById('adminLoginForm').addEventListener('submit', async function(e) {
             e.preventDefault();
-            
+
             const username = document.getElementById('admin-username').value.trim();
             const password = document.getElementById('admin-password').value;
             const msg = document.getElementById('admin-login-message');
             const loginBtn = document.getElementById('adminLoginBtn');
-            
+
             // Convert to email if needed
             const email = username.includes('@') ? username : username + '@memogramhk.com';
-            
+
             try {
                 loginBtn.disabled = true;
                 loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
                 msg.innerHTML = '<span style="color:#667eea;">Signing in...</span>';
-                
+
                 // 1. Sign in with Firebase Auth
                 const userCredential = await firebase.auth().signInWithEmailAndPassword(email, password);
                 const user = userCredential.user;
-                
+
                 console.log('✅ Signed in:', user.uid);
                 msg.innerHTML = '<span style="color:#667eea;">Checking admin status...</span>';
-                
+
                 // 2. Get user document from Firestore
                 const docRef = firebase.firestore().collection('users').doc(user.uid);
                 const docSnap = await docRef.get();
-                
+
                 if (docSnap.exists) {
                     const userData = docSnap.data();
                     console.log('User data:', userData);
-                    
+
                     if (userData.isAdmin === true) {
                         // Admin login successful
                         localStorage.setItem('isAdmin', 'true');
@@ -970,7 +988,7 @@
                             email: user.email,
                             name: userData.name || 'Admin'
                         }));
-                        
+
                         msg.innerHTML = '<span style="color:#48bb78;">✅ Login successful! Loading dashboard...</span>';
                         setTimeout(() => {
                             window.location.reload();
@@ -983,7 +1001,7 @@
                 } else {
                     // User document doesn't exist – create one
                     msg.innerHTML = '<span style="color:#667eea;">Creating admin profile...</span>';
-                    
+
                     await firebase.firestore().collection('users').doc(user.uid).set({
                         name: 'Administrator',
                         email: email,
@@ -992,14 +1010,14 @@
                         isAdmin: true,
                         registeredAt: new Date().toISOString()
                     });
-                    
+
                     localStorage.setItem('isAdmin', 'true');
                     localStorage.setItem('adminUser', JSON.stringify({
                         uid: user.uid,
                         email: user.email,
                         name: 'Administrator'
                     }));
-                    
+
                     msg.innerHTML = '<span style="color:#48bb78;">✅ Admin profile created! Loading dashboard...</span>';
                     setTimeout(() => {
                         window.location.reload();
@@ -1046,11 +1064,11 @@
             else if (tabName === 'sitesettings') loadSiteSettings();
         }
 
-        function loadAdminData() {
+        async function loadAdminData() {
             loadOrdersTable();
             loadCustomersTable();
-            loadProductsManagement();
-            loadSettings();
+            await loadProductsManagement();
+            await loadSettings();
         }
 
         // ============================
@@ -1193,15 +1211,15 @@
         // ---- LOAD PRODUCTS FROM FIRESTORE ----
         async function loadProductsManagement() {
             const container = document.getElementById('current-products-list');
-            
+
             try {
                 container.innerHTML = `<div class="text-center" style="padding:40px;color:#666;grid-column:1/-1;">
                     <i class="fas fa-spinner fa-spin" style="font-size:40px;"></i>
                     <p>Loading products from Firestore...</p>
                 </div>`;
-                
+
                 const products = await dbService.getProducts();
-                
+
                 if (Object.keys(products).length === 0) {
                     container.innerHTML = `<div class="text-center" style="padding:40px;color:#666;grid-column:1/-1;">
                         <i class="fas fa-box-open" style="font-size:60px;color:#ddd;"></i>
@@ -1210,7 +1228,7 @@
                     </div>`;
                     return;
                 }
-                
+
                 let html = '';
                 Object.keys(products).forEach(id => {
                     const p = products[id];
@@ -1238,7 +1256,7 @@
                     </div>`;
                 });
                 container.innerHTML = html;
-                
+
             } catch (error) {
                 console.error('Error loading products:', error);
                 container.innerHTML = `<div class="text-center" style="padding:40px;color:#e53e3e;grid-column:1/-1;">
@@ -1255,7 +1273,7 @@
         // ---- ADD PRODUCT TO FIRESTORE ----
         document.getElementById('add-product-form').addEventListener('submit', async function(e) {
             e.preventDefault();
-            
+
             const id = document.getElementById('new-product-id').value.trim().toUpperCase();
             const name = document.getElementById('new-product-name').value.trim();
             const size = document.getElementById('new-product-size').value.trim();
@@ -1268,7 +1286,7 @@
             const price1 = parseFloat(document.getElementById('new-product-price1').value);
             const price2 = parseFloat(document.getElementById('new-product-price2').value);
             const price3 = parseFloat(document.getElementById('new-product-price3').value);
-            
+
             if (isNaN(price1) || isNaN(price2) || isNaN(price3) || price1 <= 0 || price2 <= 0 || price3 <= 0) {
                 msg.className = 'message-box show error';
                 msg.innerHTML = 'Please enter valid prices for all tiers';
@@ -1290,7 +1308,7 @@
             try {
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
-                
+
                 // Check if product ID already exists
                 const existingProducts = await dbService.getProducts();
                 if (existingProducts[id]) {
@@ -1298,7 +1316,7 @@
                     msg.innerHTML = `<i class="fas fa-exclamation-circle"></i> Product ID "${id}" already exists`;
                     return;
                 }
-                
+
                 const productData = {
                     name: name,
                     price: price1,
@@ -1309,22 +1327,22 @@
                     image: image || null,
                     isActive: true
                 };
-                
+
                 await dbService.addProduct(productData, id);
-                
+
                 msg.className = 'message-box show success';
                 msg.innerHTML = `<i class="fas fa-check-circle"></i> Product "${name}" added successfully to Firestore!`;
-                
+
                 this.reset();
                 productImageData = null;
                 document.getElementById('image-preview-container').className = 'image-preview-container';
                 document.getElementById('image-preview').src = '';
-                
+
                 setTimeout(() => {
                     loadProductsManagement();
                     msg.className = 'message-box';
                 }, 1500);
-                
+
             } catch (error) {
                 console.error('Error adding product:', error);
                 msg.className = 'message-box show error';
@@ -1340,19 +1358,19 @@
             const products = await dbService.getProducts();
             const p = products[id];
             if (!p) { alert('Product not found'); return; }
-            
+
             const newName = prompt('Enter new name:', p.name);
             if (newName === null) return;
-            
+
             const newPrice = prompt('Enter new base price (for fallback):', p.price);
             if (newPrice === null) return;
-            
+
             const newSize = prompt('Enter new size:', p.size);
             if (newSize === null) return;
-            
+
             const newDesc = prompt('Enter new description:', p.description || '');
             if (newDesc === null) return;
-            
+
             try {
                 const updates = {
                     name: newName.trim(),
@@ -1360,7 +1378,7 @@
                     size: newSize.trim(),
                     description: newDesc.trim()
                 };
-                
+
                 await dbService.updateProduct(id, updates);
                 alert('Product updated successfully!');
                 loadProductsManagement();
@@ -1373,17 +1391,17 @@
         // ---- DELETE PRODUCT FROM FIRESTORE ----
         async function deleteProduct(id) {
             if (!confirm(`Delete product "${id}"? This cannot be undone.`)) return;
-            
+
             try {
                 const products = await dbService.getProducts();
                 if (!products[id]) { alert('Product not found'); return; }
-                
+
                 // Check if product is in any orders (demo check – we'll keep it simple)
                 const orders = JSON.parse(localStorage.getItem('orders')) || [];
                 let used = false;
                 orders.forEach(o => { if (o.items && o.items.some(i => i.id === id)) used = true; });
                 if (used) { alert(`Cannot delete "${id}" because it exists in previous orders.`); return; }
-                
+
                 await dbService.deleteProduct(id);
                 alert('Product deleted successfully!');
                 loadProductsManagement();
@@ -1394,18 +1412,19 @@
         }
 
         // ============================
-        // SHIPPING METHODS (localStorage)
+        // SHIPPING METHODS (FIRESTORE)
         // ============================
-        function loadShippingMethods() {
+        async function loadShippingMethods() {
             const list = document.getElementById('shipping-methods-list');
-            let methods = JSON.parse(localStorage.getItem('shippingMethods'));
+            const config = await dbService.getSiteConfig();
+            let methods = config?.shippingMethods;
             if (!methods) {
                 methods = [
                     { id: 'sf-express', name: 'SF Express', cost: 15.00, days: '2-3 business days' },
                     { id: 'hk-post', name: 'Hong Kong Post Office', cost: 8.00, days: '3-5 business days' },
                     { id: 'pickup', name: 'Pick up at Tsuen Wan Station', cost: 0.00, days: 'Self pick-up' }
                 ];
-                localStorage.setItem('shippingMethods', JSON.stringify(methods));
+                await dbService.updateSiteConfig({ shippingMethods: methods });
             }
             let html = '';
             methods.forEach(m => {
@@ -1422,7 +1441,7 @@
             list.innerHTML = html;
         }
 
-        function addShippingMethod() {
+        async function addShippingMethod() {
             const name = document.getElementById('new-shipping-name').value.trim();
             const cost = parseFloat(document.getElementById('new-shipping-cost').value);
             const days = document.getElementById('new-shipping-days').value.trim();
@@ -1431,14 +1450,15 @@
                 msg.innerHTML = '<span style="color:#e53e3e;">Please fill in all fields</span>';
                 return;
             }
-            let methods = JSON.parse(localStorage.getItem('shippingMethods')) || [];
+            const config = await dbService.getSiteConfig();
+            let methods = config?.shippingMethods || [];
             const id = name.toLowerCase().replace(/\s+/g, '-');
             if (methods.find(m => m.id === id)) {
                 msg.innerHTML = '<span style="color:#e53e3e;">Method already exists</span>';
                 return;
             }
             methods.push({ id, name, cost, days });
-            localStorage.setItem('shippingMethods', JSON.stringify(methods));
+            await dbService.updateSiteConfig({ shippingMethods: methods });
             msg.innerHTML = `<span style="color:#48bb78;">✅ "${name}" added!</span>`;
             document.getElementById('new-shipping-name').value = '';
             document.getElementById('new-shipping-cost').value = '';
@@ -1446,8 +1466,9 @@
             loadShippingMethods();
         }
 
-        function editShippingMethod(id) {
-            const methods = JSON.parse(localStorage.getItem('shippingMethods')) || [];
+        async function editShippingMethod(id) {
+            const config = await dbService.getSiteConfig();
+            let methods = config?.shippingMethods || [];
             const m = methods.find(x => x.id === id);
             if (!m) { alert('Method not found'); return; }
             const newName = prompt('New name:', m.name);
@@ -1459,29 +1480,31 @@
             m.name = newName.trim();
             m.cost = parseFloat(newCost) || 0;
             m.days = newDays.trim();
-            localStorage.setItem('shippingMethods', JSON.stringify(methods));
+            await dbService.updateSiteConfig({ shippingMethods: methods });
             loadShippingMethods();
             document.getElementById('shipping-message').innerHTML = `<span style="color:#48bb78;">✅ "${m.name}" updated!</span>`;
         }
 
-        function deleteShippingMethod(id) {
+        async function deleteShippingMethod(id) {
             if (!confirm('Delete this shipping method?')) return;
-            let methods = JSON.parse(localStorage.getItem('shippingMethods')) || [];
+            const config = await dbService.getSiteConfig();
+            let methods = config?.shippingMethods || [];
             methods = methods.filter(m => m.id !== id);
-            localStorage.setItem('shippingMethods', JSON.stringify(methods));
+            await dbService.updateSiteConfig({ shippingMethods: methods });
             loadShippingMethods();
             document.getElementById('shipping-message').innerHTML = `<span style="color:#48bb78;">✅ Shipping method deleted!</span>`;
         }
 
-        function loadSettings() {
-            loadShippingMethods();
+        async function loadSettings() {
+            await loadShippingMethods();
         }
 
         // ============================
-        // ANNOUNCEMENT / MEMO (localStorage)
+        // ANNOUNCEMENT / MEMO (FIRESTORE)
         // ============================
-        function loadMemo() {
-            const memo = localStorage.getItem('homeMemo') || '';
+        async function loadMemo() {
+            const config = await dbService.getSiteConfig();
+            const memo = config?.homeMemo || '';
             document.getElementById('memo-editor').value = memo;
             updateMemoPreview();
         }
@@ -1496,31 +1519,24 @@
             }
         }
 
-        function saveMemo() {
+        async function saveMemo() {
             const content = document.getElementById('memo-editor').value.trim();
-            localStorage.setItem('homeMemo', content);
+            await dbService.updateSiteConfig({ homeMemo: content });
             const msg = document.getElementById('memo-message');
             msg.className = 'message-box show success';
-            msg.innerHTML = '<i class="fas fa-check-circle"></i> <span data-lang="admin.announcement_success">Announcement saved successfully!</span>';
+            msg.innerHTML = '<i class="fas fa-check-circle"></i> Announcement saved successfully!';
             updateMemoPreview();
             setTimeout(() => { msg.className = 'message-box'; }, 3000);
         }
 
-        document.addEventListener('DOMContentLoaded', function() {
-            const editor = document.getElementById('memo-editor');
-            if (editor) {
-                editor.addEventListener('input', updateMemoPreview);
-            }
-        });
-
         // ============================
-        // SITE SETTINGS (localStorage)
+        // SITE SETTINGS (FIRESTORE)
         // ============================
         let adPhotoData = null;
         let adIdData = null;
         let packageImageData = null;
 
-        // ---- ADS ----
+        // ---- ADS (FIRESTORE) ----
         document.getElementById('adPhotoUpload').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (file) {
@@ -1546,19 +1562,21 @@
             }
         });
 
-        function uploadAd(type) {
+        async function uploadAd(type) {
             const data = type === 'photo' ? adPhotoData : adIdData;
             if (!data) { alert('Please select an image first.'); return; }
-            let ads = JSON.parse(localStorage.getItem('homeAds')) || {};
-            if (type === 'photo') ads.photoPrinting = data;
-            else ads.idPhoto = data;
-            localStorage.setItem('homeAds', JSON.stringify(ads));
+            const config = await dbService.getSiteConfig();
+            let homeAds = config?.homeAds || {};
+            if (type === 'photo') homeAds.photoPrinting = data;
+            else homeAds.idPhoto = data;
+            await dbService.updateSiteConfig({ homeAds });
             alert('Ad uploaded successfully!');
         }
 
-        // ---- AVAILABILITY ----
-        function loadAvailability() {
-            const slots = JSON.parse(localStorage.getItem('availableSlots')) || [];
+        // ---- AVAILABILITY (FIRESTORE) ----
+        async function loadAvailability() {
+            const config = await dbService.getSiteConfig();
+            const slots = config?.availableSlots || [];
             const list = document.getElementById('availabilityList');
             if (slots.length === 0) {
                 list.innerHTML = '<p style="color:#999;">No availability slots set. Add a date and time slot above.</p>';
@@ -1578,7 +1596,7 @@
             `).join('');
         }
 
-        function addAvailableSlot() {
+        async function addAvailableSlot() {
             const date = document.getElementById('availDateInput').value;
             const start = document.getElementById('availTimeStart').value;
             const end = document.getElementById('availTimeEnd').value;
@@ -1603,7 +1621,8 @@
                 current.setMinutes(current.getMinutes() + 30);
             }
 
-            let available = JSON.parse(localStorage.getItem('availableSlots')) || [];
+            const config = await dbService.getSiteConfig();
+            let available = config?.availableSlots || [];
             const existing = available.find(s => s.date === date);
             if (existing) {
                 const merged = [...new Set([...existing.timeSlots, ...slots])].sort();
@@ -1613,23 +1632,25 @@
             }
             available.sort((a, b) => a.date.localeCompare(b.date));
 
-            localStorage.setItem('availableSlots', JSON.stringify(available));
+            await dbService.updateSiteConfig({ availableSlots: available });
             msg.innerHTML = `<span style="color:#48bb78;">✅ Added ${slots.length} slots for ${date}</span>`;
             loadAvailability();
             document.getElementById('availDateInput').value = '';
         }
 
-        function removeAvailability(index) {
+        async function removeAvailability(index) {
             if (!confirm('Remove this availability slot?')) return;
-            let available = JSON.parse(localStorage.getItem('availableSlots')) || [];
+            const config = await dbService.getSiteConfig();
+            let available = config?.availableSlots || [];
             available.splice(index, 1);
-            localStorage.setItem('availableSlots', JSON.stringify(available));
+            await dbService.updateSiteConfig({ availableSlots: available });
             loadAvailability();
         }
 
-        // ---- HIGHLIGHTS ----
-        function loadHighlightsAdmin() {
-            const highlights = JSON.parse(localStorage.getItem('highlights')) || [];
+        // ---- HIGHLIGHTS (FIRESTORE) ----
+        async function loadHighlightsAdmin() {
+            const config = await dbService.getSiteConfig();
+            const highlights = config?.highlights || [];
             const list = document.getElementById('highlightsAdminList');
             if (highlights.length === 0) {
                 list.innerHTML = '<p style="color:#999;">No highlights added yet.</p>';
@@ -1643,29 +1664,32 @@
             `).join('');
         }
 
-        function addHighlight() {
+        async function addHighlight() {
             const title = prompt('Enter highlight title:');
             if (!title) return;
             const desc = prompt('Enter highlight description:');
             if (!desc) return;
             const icon = prompt('Enter FontAwesome icon class (e.g., fa-camera):', 'fa-camera') || 'fa-camera';
-            const highlights = JSON.parse(localStorage.getItem('highlights')) || [];
+            const config = await dbService.getSiteConfig();
+            const highlights = config?.highlights || [];
             highlights.push({ icon, title, desc });
-            localStorage.setItem('highlights', JSON.stringify(highlights));
+            await dbService.updateSiteConfig({ highlights });
             loadHighlightsAdmin();
         }
 
-        function removeHighlight(index) {
+        async function removeHighlight(index) {
             if (!confirm('Delete this highlight?')) return;
-            const highlights = JSON.parse(localStorage.getItem('highlights')) || [];
+            const config = await dbService.getSiteConfig();
+            const highlights = config?.highlights || [];
             highlights.splice(index, 1);
-            localStorage.setItem('highlights', JSON.stringify(highlights));
+            await dbService.updateSiteConfig({ highlights });
             loadHighlightsAdmin();
         }
 
-        // ---- FAQ ----
-        function loadFAQAdmin() {
-            const faqs = JSON.parse(localStorage.getItem('faqs')) || [];
+        // ---- FAQ (FIRESTORE) ----
+        async function loadFAQAdmin() {
+            const config = await dbService.getSiteConfig();
+            const faqs = config?.faqs || [];
             const list = document.getElementById('faqAdminList');
             if (faqs.length === 0) {
                 list.innerHTML = '<p style="color:#999;">No FAQs added yet.</p>';
@@ -1679,26 +1703,28 @@
             `).join('');
         }
 
-        function addFAQ() {
+        async function addFAQ() {
             const q = prompt('Enter question:');
             if (!q) return;
             const a = prompt('Enter answer:');
             if (!a) return;
-            const faqs = JSON.parse(localStorage.getItem('faqs')) || [];
+            const config = await dbService.getSiteConfig();
+            const faqs = config?.faqs || [];
             faqs.push({ q, a });
-            localStorage.setItem('faqs', JSON.stringify(faqs));
+            await dbService.updateSiteConfig({ faqs });
             loadFAQAdmin();
         }
 
-        function removeFAQ(index) {
+        async function removeFAQ(index) {
             if (!confirm('Delete this FAQ?')) return;
-            const faqs = JSON.parse(localStorage.getItem('faqs')) || [];
+            const config = await dbService.getSiteConfig();
+            const faqs = config?.faqs || [];
             faqs.splice(index, 1);
-            localStorage.setItem('faqs', JSON.stringify(faqs));
+            await dbService.updateSiteConfig({ faqs });
             loadFAQAdmin();
         }
 
-        // ---- ID PACKAGES ADMIN ----
+        // ---- ID PACKAGES ADMIN (FIRESTORE) ----
         function previewPackageImage(event) {
             const file = event.target.files[0];
             if (file) {
@@ -1712,8 +1738,9 @@
             }
         }
 
-        function loadPackagesAdmin() {
-            const packages = JSON.parse(localStorage.getItem('idPackages')) || [];
+        async function loadPackagesAdmin() {
+            const config = await dbService.getSiteConfig();
+            const packages = config?.idPackages || [];
             const list = document.getElementById('packagesAdminList');
             if (packages.length === 0) {
                 list.innerHTML = '<p style="color:#999;">No packages added yet.</p>';
@@ -1730,7 +1757,7 @@
             `).join('');
         }
 
-        function addPackageAdmin() {
+        async function addPackageAdmin() {
             const name = document.getElementById('newPkgNameAdmin').value.trim();
             const price = parseFloat(document.getElementById('newPkgPriceAdmin').value);
             const description = document.getElementById('newPkgDescAdmin').value.trim();
@@ -1741,10 +1768,11 @@
                 msg.innerHTML = '<span style="color:#e53e3e;">Please fill all fields correctly.</span>';
                 return;
             }
-            let packages = JSON.parse(localStorage.getItem('idPackages')) || [];
+            const config = await dbService.getSiteConfig();
+            let packages = config?.idPackages || [];
             const id = 'pkg_' + Date.now();
             packages.push({ id, name, description, price, image: image || null });
-            localStorage.setItem('idPackages', JSON.stringify(packages));
+            await dbService.updateSiteConfig({ idPackages: packages });
             msg.innerHTML = '<span style="color:#48bb78;">✅ Package added!</span>';
             document.getElementById('newPkgNameAdmin').value = '';
             document.getElementById('newPkgPriceAdmin').value = '';
@@ -1756,27 +1784,27 @@
             setTimeout(() => msg.innerHTML = '', 3000);
         }
 
-        function deletePackageAdmin(index) {
+        async function deletePackageAdmin(index) {
             if (!confirm('Delete this package?')) return;
-            let packages = JSON.parse(localStorage.getItem('idPackages')) || [];
+            const config = await dbService.getSiteConfig();
+            let packages = config?.idPackages || [];
             packages.splice(index, 1);
-            localStorage.setItem('idPackages', JSON.stringify(packages));
+            await dbService.updateSiteConfig({ idPackages: packages });
             loadPackagesAdmin();
         }
 
-        // ---- CONTACT INFO ----
-        function loadContactInfo() {
-            const contact = JSON.parse(localStorage.getItem('contactInfo'));
-            if (contact) {
-                document.getElementById('editWhatsapp').value = contact.whatsapp || '';
-                document.getElementById('editEmail').value = contact.email || '';
-                document.getElementById('editPhone').value = contact.phone || '';
-                document.getElementById('editAddress').value = contact.address || '';
-                document.getElementById('editHours').value = contact.hours || '';
-            }
+        // ---- CONTACT INFO (FIRESTORE) ----
+        async function loadContactInfo() {
+            const config = await dbService.getSiteConfig();
+            const contact = config?.contactInfo || {};
+            document.getElementById('editWhatsapp').value = contact.whatsapp || '';
+            document.getElementById('editEmail').value = contact.email || '';
+            document.getElementById('editPhone').value = contact.phone || '';
+            document.getElementById('editAddress').value = contact.address || '';
+            document.getElementById('editHours').value = contact.hours || '';
         }
 
-        function saveContactInfo() {
+        async function saveContactInfo() {
             const contact = {
                 whatsapp: document.getElementById('editWhatsapp').value.trim(),
                 email: document.getElementById('editEmail').value.trim(),
@@ -1784,44 +1812,44 @@
                 address: document.getElementById('editAddress').value.trim(),
                 hours: document.getElementById('editHours').value.trim()
             };
-            localStorage.setItem('contactInfo', JSON.stringify(contact));
+            await dbService.updateSiteConfig({ contactInfo: contact });
             document.getElementById('contactMessage').innerHTML = '<span style="color:#48bb78;">✅ Contact info saved!</span>';
             setTimeout(() => document.getElementById('contactMessage').innerHTML = '', 3000);
         }
 
-        // ---- SOCIAL LINKS ----
-        function loadSocialLinksAdmin() {
-            const social = JSON.parse(localStorage.getItem('socialLinks'));
-            if (social) {
-                document.getElementById('editFacebook').value = social.facebook || '';
-                document.getElementById('editInstagram').value = social.instagram || '';
-            }
+        // ---- SOCIAL LINKS (FIRESTORE) ----
+        async function loadSocialLinksAdmin() {
+            const config = await dbService.getSiteConfig();
+            const social = config?.socialLinks || {};
+            document.getElementById('editFacebook').value = social.facebook || '';
+            document.getElementById('editInstagram').value = social.instagram || '';
         }
 
-        function saveSocialLinks() {
+        async function saveSocialLinks() {
             const social = {
                 facebook: document.getElementById('editFacebook').value.trim(),
                 instagram: document.getElementById('editInstagram').value.trim()
             };
-            localStorage.setItem('socialLinks', JSON.stringify(social));
+            await dbService.updateSiteConfig({ socialLinks: social });
             document.getElementById('socialMessage').innerHTML = '<span style="color:#48bb78;">✅ Social links saved!</span>';
             setTimeout(() => document.getElementById('socialMessage').innerHTML = '', 3000);
         }
 
         // ---- LOAD SITE SETTINGS ----
-        function loadSiteSettings() {
+        async function loadSiteSettings() {
+            const config = await dbService.getSiteConfig();
             // Ads preview
-            const ads = JSON.parse(localStorage.getItem('homeAds')) || {};
+            const ads = config?.homeAds || {};
             if (ads.photoPrinting) document.getElementById('adPhotoPreview').innerHTML =
                 `<img src="${ads.photoPrinting}" style="max-width:100%; border-radius:8px;">`;
             if (ads.idPhoto) document.getElementById('adIdPreview').innerHTML =
                 `<img src="${ads.idPhoto}" style="max-width:100%; border-radius:8px;">`;
-            loadAvailability();
-            loadHighlightsAdmin();
-            loadFAQAdmin();
-            loadPackagesAdmin();
-            loadContactInfo();
-            loadSocialLinksAdmin();
+            await loadAvailability();
+            await loadHighlightsAdmin();
+            await loadFAQAdmin();
+            await loadPackagesAdmin();
+            await loadContactInfo();
+            await loadSocialLinksAdmin();
         }
 
         // ============================
@@ -1903,23 +1931,6 @@
                 if (typeof applyLanguage === 'function') applyLanguage();
             }, 100);
         });
-
-         //checkAdminlogin
-         
-        function checkAdminLogin() {
-    const isAdmin = localStorage.getItem('isAdmin');
-    const adminLoginDiv = document.getElementById('admin-login');
-    const adminDashboardDiv = document.getElementById('admin-dashboard');
-    
-    if (isAdmin === 'true') {
-        adminLoginDiv.style.display = 'none';
-        adminDashboardDiv.style.display = 'block';
-        loadAdminData();   // loads orders, customers, etc.
-    } else {
-        adminLoginDiv.style.display = 'block';
-        adminDashboardDiv.style.display = 'none';
-    }
-}
     </script>
 </body>
 </html>

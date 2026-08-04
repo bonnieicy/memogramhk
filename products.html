@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        /* existing styles for product options, etc. */
+        /* same styles as in photo-printing.html, plus package styles */
         .product-options { margin:15px 0; padding:15px; background:#f8f9ff; border-radius:8px; border:1px solid #e2e8f0; }
         .product-options .option-group { display:flex; gap:20px; flex-wrap:wrap; margin-bottom:10px; }
         .product-options .option-group label { font-weight:500; color:#4a5568; font-size:14px; min-width:80px; }
@@ -24,11 +24,11 @@
         .quantity-input { width:80px; height:44px; text-align:center; border:2px solid #e2e8f0; border-radius:8px; font-size:20px; font-weight:bold; }
         .product-price { font-size:24px; font-weight:bold; color:#667eea; }
         .product-price .unit { font-size:16px; font-weight:normal; color:#888; }
-        /* Package cards for ID Photo tab */
         .package-card { background:white; border-radius:12px; padding:20px; box-shadow:0 3px 15px rgba(0,0,0,0.08); text-align:center; }
         .package-card .price { font-size:24px; color:#667eea; font-weight:bold; }
         .package-card .btn-reserve { margin-top:15px; padding:12px 30px; background:#667eea; color:white; border:none; border-radius:8px; font-size:16px; font-weight:600; cursor:pointer; transition:all 0.3s; }
         .package-card .btn-reserve:hover { background:#5a67d8; transform:translateY(-2px); }
+        .cart-container { background:white; border-radius:12px; padding:20px; box-shadow:0 4px 20px rgba(0,0,0,0.06); margin-top:30px; }
         @media (max-width:768px) {
             .product-options .option-group { flex-direction:column; gap:5px; }
             .product-options .option-group label { min-width:auto; }
@@ -36,39 +36,39 @@
         }
     </style>
 
-    <!-- Firebase SDKs (compat version – easy to use) -->
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 
-<!-- Your Firebase config -->
-<script src="js/firebase-config.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/db-service.js"></script>
+    <script src="js/language.js"></script>
 </head>
 
-<script src="js/language.js"></script>
-
 <body>
-    <!-- ===== NAVIGATION (with dropdown) ===== -->
+    <!-- ===== NAVIGATION ===== -->
     <div class="ribbon">
-    <a href="index.html" class="logo">
-        <img src="images/logo.png" alt="memogram logo">
-    </a>
-    <div class="nav-links">
-        <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
-        <div class="dropdown">
-            <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
-            <div class="dropdown-content">
-                <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
-                <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+        <a href="index.html" class="logo">
+            <img src="images/logo.png" alt="memogram logo">
+        </a>
+        <div class="nav-links">
+            <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
+            <div class="dropdown">
+                <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
+                <div class="dropdown-content">
+                    <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
+                    <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+                </div>
             </div>
+            <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
+            <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
+            <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
+            <button id="languageToggle" class="lang-btn">繁體</button>
         </div>
-        <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
-        <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
-        <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
-        <button id="languageToggle" class="lang-btn">繁體</button>
     </div>
-</div>
+
     <div class="container">
         <h1 data-lang="products_page.title">Our Products</h1>
         <p style="color:#666; margin-bottom:20px;" data-lang="products_page.subtitle">
@@ -88,7 +88,6 @@
         <!-- PHOTO PRINTING TAB -->
         <div id="photo-tab">
             <div id="products-container" class="products-grid">
-                <!-- loaded by JS -->
                 <div class="text-center" style="padding:40px; color:#666; grid-column:1/-1;">
                     <i class="fas fa-spinner fa-spin" style="font-size:40px;"></i>
                     <p data-lang="products.loading">Loading products...</p>
@@ -99,7 +98,6 @@
         <!-- ID PHOTO TAB -->
         <div id="idphoto-tab" style="display:none;">
             <div id="packages-container" class="products-grid">
-                <!-- loaded by JS -->
                 <div class="text-center" style="padding:40px; color:#666; grid-column:1/-1;">
                     <i class="fas fa-spinner fa-spin" style="font-size:40px;"></i>
                     <p>Loading packages...</p>
@@ -142,17 +140,15 @@
     </footer>
 
     <script>
-        // ===== PRODUCT PRICING (as before) =====
-        const productPricing = {
-            '2R': { name:'2R Photo Print', size:'2.5" x 3.5"', tiers:[{min:0,max:49,price:2.00},{min:50,max:99,price:1.50},{min:100,max:Infinity,price:1.20}] },
-            '3R': { name:'3R Photo Print', size:'3.5" x 5"', tiers:[{min:0,max:49,price:2.50},{min:50,max:99,price:2.00},{min:100,max:Infinity,price:1.60}] },
-            '4R': { name:'4R Photo Print', size:'4" x 6"', tiers:[{min:0,max:49,price:3.00},{min:50,max:99,price:2.40},{min:100,max:Infinity,price:1.90}] },
-            '5R': { name:'5R Photo Print', size:'5" x 7"', tiers:[{min:0,max:49,price:4.00},{min:50,max:99,price:3.20},{min:100,max:Infinity,price:2.60}] },
-            '6R': { name:'6R Photo Print', size:'6" x 8"', tiers:[{min:0,max:49,price:5.00},{min:50,max:99,price:4.00},{min:100,max:Infinity,price:3.20}] },
-            '8R': { name:'8R Photo Print', size:'8" x 10"', tiers:[{min:0,max:49,price:6.00},{min:50,max:99,price:4.80},{min:100,max:Infinity,price:3.80}] }
-        };
+        // ============================
+        // GLOBALS
+        // ============================
+        let globalProducts = {};
+        let packagesCache = [];
 
-        // ===== TABS =====
+        // ============================
+        // TABS
+        // ============================
         function showTab(tab) {
             document.getElementById('photo-tab').style.display = tab === 'photo' ? 'block' : 'none';
             document.getElementById('idphoto-tab').style.display = tab === 'idphoto' ? 'block' : 'none';
@@ -164,58 +160,82 @@
             else loadPackages();
         }
 
-        // ===== PHOTO PRINTING PRODUCTS =====
-        function loadProducts() {
+        // ============================
+        // PHOTO PRINTING PRODUCTS (Firestore)
+        // ============================
+        async function loadProducts() {
             const container = document.getElementById('products-container');
-            let html = '';
-            Object.keys(productPricing).forEach(id => {
-                const p = productPricing[id];
-                const color = getColor(id);
-                const tiers = p.tiers;
-                let tierDisplay = tiers.map(t => `${t.min}-${t.max===Infinity?'∞':t.max}: HK$${t.price.toFixed(2)}`).join(' | ');
-                html += `
-                    <div class="product-card" data-id="${id}">
-                        <div class="product-img" style="background:${color}20;">
-                            <div class="product-img-content">
-                                <div class="product-size" style="color:${color};">${id}</div>
-                                <p style="color:${color};">Photo Print</p>
+            try {
+                const products = await dbService.getProducts();
+                globalProducts = products;
+                if (Object.keys(products).length === 0) {
+                    container.innerHTML = `<div class="text-center" style="padding:40px; color:#666; grid-column:1/-1;">
+                        <i class="fas fa-box-open" style="font-size:60px;color:#ddd;"></i>
+                        <h3>No products available</h3>
+                        <p>Check back later for new products.</p>
+                    </div>`;
+                    return;
+                }
+
+                let html = '';
+                Object.keys(products).forEach(id => {
+                    const p = products[id];
+                    const color = getColor(id);
+                    let tierDisplay = '';
+                    if (p.tiers && Array.isArray(p.tiers)) {
+                        tierDisplay = p.tiers.map(t =>
+                            `${t.min}-${t.max===Infinity?'∞':t.max}: HK$${t.price.toFixed(2)}`).join(' | ');
+                    } else {
+                        tierDisplay = 'HK$ ' + (p.price || 0).toFixed(2);
+                    }
+                    html += `
+                        <div class="product-card" data-id="${id}">
+                            <div class="product-img" style="background:${color}20;">
+                                <div class="product-img-content">
+                                    <div class="product-size" style="color:${color};">${id}</div>
+                                    <p style="color:${color};">${p.name}</p>
+                                </div>
+                            </div>
+                            <div class="product-info">
+                                <h3 class="product-title">${p.name}</h3>
+                                <p class="product-desc">Size: ${p.size}</p>
+                                <div class="price-tier-display"><span>Tiered Pricing:</span> ${tierDisplay}</div>
+                                <div class="product-price" id="price-${id}">HK$ <span id="price-value-${id}">0.00</span> <span class="unit">per piece</span></div>
+                                <div class="quantity-control">
+                                    <button class="quantity-btn" onclick="updateQty('${id}',-1)">-</button>
+                                    <input type="number" id="qty-${id}" class="quantity-input" value="0" min="0" onchange="updatePrice('${id}')">
+                                    <button class="quantity-btn" onclick="updateQty('${id}',1)">+</button>
+                                </div>
+                                <div class="product-options">
+                                    <div class="option-group"><label>Border:</label><select id="border-${id}"><option value="without">Without</option><option value="with">With</option></select></div>
+                                    <div class="option-group"><label>Finish:</label><select id="finish-${id}"><option value="glossy">Glossy</option><option value="matte">Matte</option></select></div>
+                                </div>
+                                <div class="options-summary" id="summary-${id}"><i class="fas fa-check-circle" style="color:#48bb78;"></i> Selected: <span id="summary-text-${id}"></span></div>
+                                <button class="add-to-cart-btn" onclick="addToCart('${id}')"><i class="fas fa-cart-plus"></i> Add to Cart</button>
                             </div>
                         </div>
-                        <div class="product-info">
-                            <h3 class="product-title">${p.name}</h3>
-                            <p class="product-desc">Size: ${p.size}</p>
-                            <div class="price-tier-display"><span>Tiered Pricing:</span> ${tierDisplay}</div>
-                            <div class="product-price" id="price-${id}">HK$ <span id="price-value-${id}">0.00</span> <span class="unit">per piece</span></div>
-                            <div class="quantity-control">
-                                <button class="quantity-btn" onclick="updateQty('${id}',-1)">-</button>
-                                <input type="number" id="qty-${id}" class="quantity-input" value="0" min="0" onchange="updatePrice('${id}')">
-                                <button class="quantity-btn" onclick="updateQty('${id}',1)">+</button>
-                            </div>
-                            <div class="product-options">
-                                <div class="option-group"><label>Border:</label><select id="border-${id}"><option value="without">Without</option><option value="with">With</option></select></div>
-                                <div class="option-group"><label>Finish:</label><select id="finish-${id}"><option value="glossy">Glossy</option><option value="matte">Matte</option></select></div>
-                            </div>
-                            <div class="options-summary" id="summary-${id}"><i class="fas fa-check-circle" style="color:#48bb78;"></i> Selected: <span id="summary-text-${id}"></span></div>
-                            <button class="add-to-cart-btn" onclick="addToCart('${id}')"><i class="fas fa-cart-plus"></i> <span data-lang="products.add_to_cart">Add to Cart</span></button>
-                        </div>
-                    </div>
-                `;
-            });
-            container.innerHTML = html;
-            Object.keys(productPricing).forEach(id => updatePrice(id));
-            document.querySelectorAll('.option-select').forEach(sel => {
-                sel.addEventListener('change', function() {
-                    const id = this.id.split('-')[1];
-                    updatePrice(id);
-                    updateSummary(id);
+                    `;
                 });
-            });
+                container.innerHTML = html;
+                Object.keys(products).forEach(id => updatePrice(id));
+            } catch (error) {
+                console.error('Error loading products:', error);
+                container.innerHTML = `<div class="text-center" style="padding:40px; color:#e53e3e; grid-column:1/-1;">
+                    <i class="fas fa-exclamation-circle" style="font-size:40px;"></i>
+                    <h3>Error loading products</h3>
+                    <p>${error.message}</p>
+                    <button onclick="loadProducts()" style="margin-top:15px;padding:10px 25px;background:#667eea;color:white;border:none;border-radius:6px;cursor:pointer;">
+                        <i class="fas fa-redo"></i> Retry
+                    </button>
+                </div>`;
+            }
         }
 
         function getColor(id) {
             const colors = {'2R':'#667eea','3R':'#764ba2','4R':'#4CAF50','5R':'#FF9800','6R':'#f44336','8R':'#2196F3'};
             return colors[id] || '#667eea';
         }
+
         function updateQty(id, change) {
             const input = document.getElementById(`qty-${id}`);
             let val = parseInt(input.value) || 0;
@@ -223,16 +243,24 @@
             input.value = val;
             updatePrice(id);
         }
+
         function updatePrice(id) {
             const qty = parseInt(document.getElementById(`qty-${id}`).value) || 0;
-            const p = productPricing[id];
-            let unitPrice = p.tiers[0].price;
-            for (let t of p.tiers) {
-                if (qty >= t.min && qty <= t.max) { unitPrice = t.price; break; }
+            const p = globalProducts[id];
+            if (!p) return;
+            let unitPrice = p.tiers && p.tiers.length ? p.tiers[0].price : p.price;
+            if (p.tiers) {
+                for (let t of p.tiers) {
+                    if (qty >= t.min && qty <= t.max) {
+                        unitPrice = t.price;
+                        break;
+                    }
+                }
             }
             document.getElementById(`price-value-${id}`).textContent = unitPrice.toFixed(2);
             updateSummary(id);
         }
+
         function updateSummary(id) {
             const qty = parseInt(document.getElementById(`qty-${id}`).value) || 0;
             const border = document.getElementById(`border-${id}`).value;
@@ -247,13 +275,26 @@
                 summaryDiv.classList.remove('show');
             }
         }
+
         function addToCart(id) {
             const qty = parseInt(document.getElementById(`qty-${id}`).value) || 0;
-            if (qty === 0) { alert('Please select quantity'); return; }
-            const p = productPricing[id];
-            let unitPrice = p.tiers[0].price;
-            for (let t of p.tiers) {
-                if (qty >= t.min && qty <= t.max) { unitPrice = t.price; break; }
+            if (qty === 0) {
+                alert('Please select quantity');
+                return;
+            }
+            const p = globalProducts[id];
+            if (!p) {
+                alert('Product not found');
+                return;
+            }
+            let unitPrice = p.tiers && p.tiers.length ? p.tiers[0].price : p.price;
+            if (p.tiers) {
+                for (let t of p.tiers) {
+                    if (qty >= t.min && qty <= t.max) {
+                        unitPrice = t.price;
+                        break;
+                    }
+                }
             }
             const border = document.getElementById(`border-${id}`).value;
             const finish = document.getElementById(`finish-${id}`).value;
@@ -264,7 +305,17 @@
                 existing.unitPrice = unitPrice;
                 existing.total = existing.quantity * unitPrice;
             } else {
-                cart.push({ id, name: p.name, size: p.size, unitPrice, quantity: qty, border, finish, total: qty * unitPrice, uploadedPhotos: [] });
+                cart.push({
+                    id,
+                    name: p.name,
+                    size: p.size,
+                    unitPrice,
+                    quantity: qty,
+                    border,
+                    finish,
+                    total: qty * unitPrice,
+                    uploadedPhotos: []
+                });
             }
             localStorage.setItem('cart', JSON.stringify(cart));
             document.getElementById(`qty-${id}`).value = 0;
@@ -272,55 +323,73 @@
             updateCartCount();
             alert(`Added ${qty} ${p.name} to cart!`);
         }
-        function updateCartCount() {
-            const cart = JSON.parse(localStorage.getItem('cart')) || [];
-            const total = cart.reduce((s, i) => s + i.quantity, 0);
-            document.querySelectorAll('.cart-count, #cart-count').forEach(el => { if (el) el.textContent = total; });
-        }
-        function clearCart() {
-            if (confirm('Clear cart?')) { localStorage.removeItem('cart'); updateCartCount(); alert('Cart cleared'); }
+
+        // ============================
+        // ID PACKAGES (Firestore)
+        // ============================
+        async function loadPackages() {
+            const container = document.getElementById('packages-container');
+            try {
+                const config = await dbService.getSiteConfig();
+                let packages = config?.idPackages;
+                if (!packages || packages.length === 0) {
+                    packages = [
+                        { id: 'id-basic', name: 'ID Photo Basic', description: '4 copies, white background', price: 50, image: null },
+                        { id: 'id-cv', name: 'Professional CV Photo', description: '6 copies, retouched', price: 80, image: null },
+                        { id: 'id-passport', name: 'Passport / Visa Photo', description: '6 copies, compliant to standards', price: 70, image: null }
+                    ];
+                    await dbService.updateSiteConfig({ idPackages: packages });
+                }
+                packagesCache = packages;
+                let html = '';
+                packages.forEach(pkg => {
+                    html += `
+                        <div class="package-card">
+                            <h3>${pkg.name}</h3>
+                            <p style="color:#666;">${pkg.description}</p>
+                            <div class="price">HK$ ${pkg.price}</div>
+                            <button class="btn-reserve" onclick="reservePackage('${pkg.id}')">
+                                <i class="fas fa-calendar-plus"></i> Reserve
+                            </button>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            } catch (error) {
+                console.error('Error loading packages:', error);
+                container.innerHTML = `<div class="text-center" style="padding:40px; color:#e53e3e; grid-column:1/-1;">
+                    <i class="fas fa-exclamation-circle" style="font-size:40px;"></i>
+                    <h3>Error loading packages</h3>
+                    <p>${error.message}</p>
+                    <button onclick="loadPackages()" style="margin-top:15px;padding:10px 25px;background:#667eea;color:white;border:none;border-radius:6px;cursor:pointer;">
+                        <i class="fas fa-redo"></i> Retry
+                    </button>
+                </div>`;
+            }
         }
 
-        // ===== ID PHOTO PACKAGES =====
-        function loadPackages() {
-            const container = document.getElementById('packages-container');
-            let packages = JSON.parse(localStorage.getItem('idPackages'));
-            if (!packages || packages.length === 0) {
-                packages = [
-                    { id: 'id-basic', name: 'ID Photo Basic', description: '4 copies, white background', price: 50 },
-                    { id: 'id-cv', name: 'Professional CV Photo', description: '6 copies, retouched', price: 80 },
-                    { id: 'id-passport', name: 'Passport / Visa Photo', description: '6 copies, compliant to standards', price: 70 }
-                ];
-                localStorage.setItem('idPackages', JSON.stringify(packages));
-            }
-            let html = '';
-            packages.forEach(pkg => {
-                html += `
-                    <div class="package-card">
-                        <h3>${pkg.name}</h3>
-                        <p style="color:#666;">${pkg.description}</p>
-                        <div class="price">HK$ ${pkg.price}</div>
-                        <button class="btn-reserve" onclick="reservePackage('${pkg.id}')">
-                            <i class="fas fa-calendar-plus"></i> Reserve
-                        </button>
-                    </div>
-                `;
-            });
-            container.innerHTML = html;
-        }
         function reservePackage(pkgId) {
             window.location.href = `reservation.html?package=${pkgId}`;
         }
 
-        // ===== INIT =====
-        document.addEventListener('DOMContentLoaded', function() {
-            const params = new URLSearchParams(window.location.search);
-            const tab = params.get('tab') || 'photo';
-            showTab(tab);
-            updateCartCount();
-            checkLoginStatus();
-            setTimeout(() => { if (typeof applyLanguage === 'function') applyLanguage(); }, 100);
-        });
+        // ============================
+        // COMMON
+        // ============================
+        function updateCartCount() {
+            const cart = JSON.parse(localStorage.getItem('cart')) || [];
+            const total = cart.reduce((s, i) => s + i.quantity, 0);
+            document.querySelectorAll('.cart-count, #cart-count').forEach(el => {
+                if (el) el.textContent = total;
+            });
+        }
+
+        function clearCart() {
+            if (confirm('Clear cart?')) {
+                localStorage.removeItem('cart');
+                updateCartCount();
+                alert('Cart cleared');
+            }
+        }
 
         function checkLoginStatus() {
             const user = localStorage.getItem('currentUser');
@@ -331,6 +400,20 @@
             }
         }
         function logout() { localStorage.removeItem('currentUser'); window.location.href='index.html'; }
+
+        // ============================
+        // INIT
+        // ============================
+        document.addEventListener('DOMContentLoaded', function() {
+            const params = new URLSearchParams(window.location.search);
+            const tab = params.get('tab') || 'photo';
+            showTab(tab);
+            updateCartCount();
+            checkLoginStatus();
+            setTimeout(() => {
+                if (typeof applyLanguage === 'function') applyLanguage();
+            }, 100);
+        });
     </script>
 </body>
 </html>

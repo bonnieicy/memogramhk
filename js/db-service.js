@@ -115,8 +115,21 @@ async function updateSettings(settingsData) {
     }, { merge: true });
 }
 
+// ---------- SITE CONFIG (Public Settings) ----------
+async function getSiteConfig() {
+    const doc = await db.collection('siteConfig').doc('public').get();
+    if (doc.exists) {
+        return doc.data();
+    }
+    return null;
+}
+
+async function updateSiteConfig(data) {
+    await db.collection('siteConfig').doc('public').set(data, { merge: true });
+}
+
 // Make available globally
-window.dbService = {
+wwindow.dbService = {
     createUserProfile,
     getUserProfile,
     getUserByPhone,
@@ -130,5 +143,7 @@ window.dbService = {
     updateProduct,
     deleteProduct,
     getSettings,
-    updateSettings
+    updateSettings,
+    getSiteConfig,          // ← add this
+    updateSiteConfig        // ← add this
 };

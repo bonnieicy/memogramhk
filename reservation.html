@@ -128,21 +128,19 @@
         }
     </style>
 
-    <!-- Firebase SDKs (compat version – easy to use) -->
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 
-<!-- Your Firebase config -->
-<script src="js/firebase-config.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/db-service.js"></script>
+    <script src="js/language.js"></script>
 </head>
 
-<!-- Language Support -->
-<script src="js/language.js"></script>
-
 <body>
-    <!-- ===== NAVIGATION (with dropdown) ===== -->
+    <!-- ===== NAVIGATION ===== -->
     <div class="ribbon">
         <div class="logo"><img src="images/logo.png" alt="memogram logo"></div>
         <div class="nav-links">
@@ -235,33 +233,33 @@
         let currentDate = new Date();
         let selectedDate = null;
         let selectedTime = null;
+        let availableSlotsCache = [];
 
         // ============================
-        // AVAILABILITY HELPERS
+        // AVAILABILITY (Firestore)
         // ============================
-        function getAvailableSlots() {
-            const stored = localStorage.getItem('availableSlots');
-            return stored ? JSON.parse(stored) : [];
+        async function getAvailableSlots() {
+            const config = await dbService.getSiteConfig();
+            return config?.availableSlots || [];
         }
 
         function getSlotsForDate(dateStr) {
-            const slots = getAvailableSlots();
-            const found = slots.find(s => s.date === dateStr);
+            const found = availableSlotsCache.find(s => s.date === dateStr);
             return found ? found.timeSlots : [];
         }
 
         // ============================
-        // PACKAGES
+        // PACKAGES (Firestore)
         // ============================
-        function getPackages() {
-            const stored = localStorage.getItem('idPackages');
-            return stored ? JSON.parse(stored) : [];
+        async function getPackages() {
+            const config = await dbService.getSiteConfig();
+            return config?.idPackages || [];
         }
 
         // ============================
         // CALENDAR
         // ============================
-        function renderCalendar() {
+        async function renderCalendar() {
             const month = currentDate.getMonth();
             const year = currentDate.getFullYear();
             const firstDay = new Date(year, month, 1).getDay();
@@ -287,8 +285,9 @@
                 grid.appendChild(empty);
             }
 
-            const availableSlots = getAvailableSlots();
-            const availableDates = availableSlots.map(s => s.date);
+            // Load available slots from Firestore
+            availableSlotsCache = await getAvailableSlots();
+            const availableDates = availableSlotsCache.map(s => s.date);
             const today = new Date().toDateString();
 
             for (let day = 1; day <= daysInMonth; day++) {
@@ -322,7 +321,7 @@
             const container = document.getElementById('timeSlots');
             const slots = getSlotsForDate(dateStr);
 
-            // Check existing reservations to mark booked
+            // Check existing reservations to mark booked (still local for demo)
             const existingReservations = JSON.parse(localStorage.getItem('reservations')) || [];
             const bookedSlots = existingReservations
                 .filter(r => r.date === dateStr)
@@ -352,9 +351,9 @@
         // ============================
         // PACKAGES DROPDOWN
         // ============================
-        function loadPackagesDropdown() {
+        async function loadPackagesDropdown() {
             const select = document.getElementById('packageSelect');
-            const packages = getPackages();
+            const packages = await getPackages();
             select.innerHTML = '<option value="">-- Choose package --</option>';
             packages.forEach(pkg => {
                 const opt = document.createElement('option');
@@ -410,7 +409,6 @@
             document.getElementById('confirmationBox').classList.add('show');
             this.disabled = true;
             this.textContent = 'Submitted ✅';
-            // Optionally reset form
         });
 
         // ============================
@@ -419,7 +417,6 @@
         document.getElementById('prevMonth').addEventListener('click', function() {
             currentDate.setMonth(currentDate.getMonth() - 1);
             renderCalendar();
-            // Reset selection
             selectedDate = null;
             selectedTime = null;
             document.getElementById('timeSlots').innerHTML = `<p style="color:#999;"><span data-lang="reservation.choose_date">Please select a date first.</span></p>`;
@@ -433,7 +430,7 @@
         });
 
         // ============================
-        // LOGIN STATUS (for user display)
+        // LOGIN STATUS
         // ============================
         function checkLoginStatus() {
             const user = localStorage.getItem('currentUser');
@@ -448,19 +445,16 @@
         // ============================
         // INIT
         // ============================
-        document.addEventListener('DOMContentLoaded', function() {
-            renderCalendar();
-            loadPackagesDropdown();
+        document.addEventListener('DOMContentLoaded', async function() {
+            await renderCalendar();
+            await loadPackagesDropdown();
             preSelectPackage();
             checkLoginStatus();
-            // Apply language after content loads
             setTimeout(function() {
                 if (typeof applyLanguage === 'function') {
                     applyLanguage();
                 }
             }, 150);
-
-            // Reset selections
             selectedDate = null;
             selectedTime = null;
         });

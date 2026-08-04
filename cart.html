@@ -32,40 +32,39 @@
         @media (max-width: 768px) { .address-form .form-row { grid-template-columns: 1fr; gap: 0; } }
     </style>
 
-    <!-- Firebase SDKs (compat version – easy to use) -->
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 
-<!-- Your Firebase config -->
-<script src="js/firebase-config.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/db-service.js"></script>
+    <script src="js/language.js"></script>
+    <script src="js/hk-address.js"></script>
 </head>
 
-<script src="js/language.js"></script>
-<script src="js/hk-address.js"></script>
-
 <body>
-    <!-- ===== NAVIGATION (with dropdown) ===== -->
+    <!-- ===== NAVIGATION ===== -->
     <div class="ribbon">
-    <a href="index.html" class="logo">
-        <img src="images/logo.png" alt="memogram logo">
-    </a>
-    <div class="nav-links">
-        <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
-        <div class="dropdown">
-            <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
-            <div class="dropdown-content">
-                <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
-                <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+        <a href="index.html" class="logo">
+            <img src="images/logo.png" alt="memogram logo">
+        </a>
+        <div class="nav-links">
+            <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
+            <div class="dropdown">
+                <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
+                <div class="dropdown-content">
+                    <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
+                    <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+                </div>
             </div>
+            <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
+            <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
+            <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
+            <button id="languageToggle" class="lang-btn">繁體</button>
         </div>
-        <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
-        <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
-        <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
-        <button id="languageToggle" class="lang-btn">繁體</button>
     </div>
-</div>
 
     <div class="container">
         <h1 class="page-title" data-lang="cart.title">Your Shopping Cart</h1>
@@ -86,24 +85,9 @@
             <div class="shipping-section">
                 <h2 class="section-title" data-lang="cart.shipping_method">Shipping Method</h2>
                 <p style="color:#666;margin-bottom:20px;" data-lang="cart.choose_shipping">Choose how you want to receive your order</p>
-                <div class="shipping-methods">
-                    <div class="shipping-method" onclick="selectShipping('sf-express')" id="sf-express">
-                        <div class="shipping-icon"><i class="fas fa-shipping-fast"></i></div>
-                        <h4 data-lang="cart.sf_express">SF Express</h4>
-                        <p data-lang="cart.sf_days">2-3 business days<br><strong>HK$ 15.00</strong></p>
-                        <span class="shipping-note recommended"><i class="fas fa-star"></i> Recommended for 50+ pieces</span>
-                    </div>
-                    <div class="shipping-method" onclick="selectShipping('hk-post')" id="hk-post">
-                        <div class="shipping-icon"><i class="fas fa-mail-bulk"></i></div>
-                        <h4 data-lang="cart.hk_post">Hong Kong Post Office</h4>
-                        <p data-lang="cart.hk_days">3-5 business days<br><strong>HK$ 8 - 30</strong></p>
-                        <span class="shipping-note info">Cost depends on weight</span>
-                    </div>
-                    <div class="shipping-method" onclick="selectShipping('pickup')" id="pickup">
-                        <div class="shipping-icon"><i class="fas fa-map-marker-alt"></i></div>
-                        <h4 data-lang="cart.pickup">Pick up at Tsuen Wan Station</h4>
-                        <p data-lang="cart.pickup_desc">Self pick-up<br><strong data-lang="cart.free">Free</strong></p>
-                    </div>
+                <div class="shipping-methods" id="shipping-methods-container">
+                    <!-- Loaded by JavaScript from Firestore -->
+                    <p style="color:#999;">Loading shipping methods...</p>
                 </div>
                 <div id="shipping-recommendation" class="recommendation-banner">
                     <i class="fas fa-lightbulb" style="color:#d69e2e;"></i>
@@ -181,29 +165,82 @@
     </footer>
 
     <script>
-        const shippingMethods = {
-            'sf-express': { name: 'SF Express', cost: 15.00, days: '2-3 business days' },
-            'hk-post': { name: 'Hong Kong Post Office', cost: 8.00, days: '3-5 business days' },
-            'pickup': { name: 'Pick up at Tsuen Wan Station', cost: 0.00, days: 'Self pick-up' }
-        };
+        // ============================
+        // GLOBALS
+        // ============================
+        let shippingMethodsCache = [];
         let selectedShipping = null;
 
+        // ============================
+        // LOAD SHIPPING METHODS (Firestore)
+        // ============================
+        async function loadShippingMethods() {
+            const container = document.getElementById('shipping-methods-container');
+            const config = await dbService.getSiteConfig();
+            let methods = config?.shippingMethods;
+            if (!methods) {
+                methods = [
+                    { id: 'sf-express', name: 'SF Express', cost: 15.00, days: '2-3 business days' },
+                    { id: 'hk-post', name: 'Hong Kong Post Office', cost: 8.00, days: '3-5 business days' },
+                    { id: 'pickup', name: 'Pick up at Tsuen Wan Station', cost: 0.00, days: 'Self pick-up' }
+                ];
+                await dbService.updateSiteConfig({ shippingMethods: methods });
+            }
+            shippingMethodsCache = methods;
+            let html = '';
+            methods.forEach(m => {
+                const recommended = m.id === 'sf-express' ? '<span class="shipping-note recommended"><i class="fas fa-star"></i> Recommended for 50+ pieces</span>' : '';
+                html += `
+                    <div class="shipping-method" onclick="selectShipping('${m.id}')" id="${m.id}">
+                        <div class="shipping-icon"><i class="fas fa-shipping-fast"></i></div>
+                        <h4>${m.name}</h4>
+                        <p>${m.days}<br><strong>HK$ ${m.cost.toFixed(2)}</strong></p>
+                        ${recommended}
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            // Re-apply selected shipping if saved
+            const saved = localStorage.getItem('selectedShipping');
+            if (saved) {
+                const el = document.getElementById(saved);
+                if (el) {
+                    el.classList.add('selected');
+                    selectedShipping = saved;
+                }
+            }
+        }
+
+        // ============================
+        // CART FUNCTIONS
+        // ============================
         function loadCartItems() {
             const cart = JSON.parse(localStorage.getItem('cart')) || [];
             const container = document.getElementById('cart-items-list');
-            const cartCount = document.getElementById('cart-count');
             const itemsTotalEl = document.getElementById('items-total');
             const shippingCostEl = document.getElementById('shipping-cost');
             const grandTotalEl = document.getElementById('grand-total');
             const proceedBtn = document.getElementById('proceed-btn');
 
             const totalItems = cart.reduce((s, i) => s + i.quantity, 0);
-            cartCount.textContent = totalItems;
+            const cartCountEl = document.getElementById('cart-count');
+            if (cartCountEl) cartCountEl.textContent = totalItems;
+
             const recBanner = document.getElementById('shipping-recommendation');
-            if (recBanner) { if (totalItems > 50) recBanner.classList.add('show'); else recBanner.classList.remove('show'); }
+            if (recBanner) {
+                if (totalItems > 50) recBanner.classList.add('show');
+                else recBanner.classList.remove('show');
+            }
 
             if (cart.length === 0) {
-                container.innerHTML = `<div class="text-center" style="padding:40px;color:#666;"><i class="fas fa-shopping-cart" style="font-size:60px;color:#ddd;"></i><h3 data-lang="cart.empty">Your cart is empty</h3><p data-lang="cart.browse_products">Add some photo prints from the products page</p><button class="action-button primary mt-20" onclick="window.location.href='products.html'"><i class="fas fa-shopping-bag"></i> <span data-lang="cart.browse_products">Browse Products</span></button></div>`;
+                container.innerHTML = `
+                    <div class="text-center" style="padding:40px;color:#666;">
+                        <i class="fas fa-shopping-cart" style="font-size:60px;color:#ddd;"></i>
+                        <h3 data-lang="cart.empty">Your cart is empty</h3>
+                        <p data-lang="cart.browse_products">Add some photo prints from the products page</p>
+                        <button class="action-button primary mt-20" onclick="window.location.href='products.html'"><i class="fas fa-shopping-bag"></i> <span data-lang="cart.browse_products">Browse Products</span></button>
+                    </div>
+                `;
                 itemsTotalEl.textContent = 'HK$ 0.00';
                 shippingCostEl.textContent = 'HK$ 0.00';
                 grandTotalEl.textContent = 'HK$ 0.00';
@@ -217,24 +254,26 @@
                 const itemTotal = item.unitPrice * item.quantity;
                 itemsTotal += itemTotal;
                 const optionsText = item.options || `Border: ${item.border || 'without'}, Finish: ${item.finish || 'glossy'}`;
-                html += `<div class="cart-item">
-                    <div class="cart-item-info">
-                        <h3>${item.name}</h3>
-                        <p>Size: ${item.size} | HK$ ${item.unitPrice.toFixed(2)} <span data-lang="cart.per_piece">per piece</span></p>
-                        <div class="cart-item-options"><span>${optionsText}</span></div>
+                html += `
+                    <div class="cart-item">
+                        <div class="cart-item-info">
+                            <h3>${item.name}</h3>
+                            <p>Size: ${item.size} | HK$ ${item.unitPrice.toFixed(2)} <span data-lang="cart.per_piece">per piece</span></p>
+                            <div class="cart-item-options"><span>${optionsText}</span></div>
+                        </div>
+                        <div class="cart-item-quantity">
+                            <button class="quantity-btn" onclick="updateCartQuantity(${index}, -1)"><i class="fas fa-minus"></i></button>
+                            <input type="number" class="quantity-input" value="${item.quantity}" min="1" onchange="updateCartQuantity(${index}, 0, this.value)">
+                            <button class="quantity-btn" onclick="updateCartQuantity(${index}, 1)"><i class="fas fa-plus"></i></button>
+                        </div>
+                        <div class="cart-item-price">HK$ ${itemTotal.toFixed(2)}</div>
+                        <button class="remove-item" onclick="removeFromCart(${index})"><i class="fas fa-trash"></i> <span data-lang="cart.remove">Remove</span></button>
                     </div>
-                    <div class="cart-item-quantity">
-                        <button class="quantity-btn" onclick="updateCartQuantity(${index}, -1)"><i class="fas fa-minus"></i></button>
-                        <input type="number" class="quantity-input" value="${item.quantity}" min="1" onchange="updateCartQuantity(${index}, 0, this.value)">
-                        <button class="quantity-btn" onclick="updateCartQuantity(${index}, 1)"><i class="fas fa-plus"></i></button>
-                    </div>
-                    <div class="cart-item-price">HK$ ${itemTotal.toFixed(2)}</div>
-                    <button class="remove-item" onclick="removeFromCart(${index})"><i class="fas fa-trash"></i> <span data-lang="cart.remove">Remove</span></button>
-                </div>`;
+                `;
             });
             container.innerHTML = html;
 
-            const shippingCost = selectedShipping ? shippingMethods[selectedShipping].cost : 0;
+            const shippingCost = selectedShipping ? shippingMethodsCache.find(m => m.id === selectedShipping)?.cost || 0 : 0;
             const grandTotal = itemsTotal + shippingCost;
             itemsTotalEl.textContent = `HK$ ${itemsTotal.toFixed(2)}`;
             shippingCostEl.textContent = `HK$ ${shippingCost.toFixed(2)}`;
@@ -268,29 +307,41 @@
 
         function selectShipping(methodId) {
             document.querySelectorAll('.shipping-method').forEach(el => el.classList.remove('selected'));
-            document.getElementById(methodId).classList.add('selected');
+            const el = document.getElementById(methodId);
+            if (el) el.classList.add('selected');
             selectedShipping = methodId;
             localStorage.setItem('selectedShipping', methodId);
             loadCartItems();
         }
 
-        // Address functions (simplified)
+        // ============================
+        // ADDRESS FUNCTIONS
+        // ============================
         function loadRegions() {
             if (typeof HKAddress === 'undefined') return;
             const regions = HKAddress.getRegions();
             const sel = document.getElementById('region-select');
             sel.innerHTML = '<option value="">Select Region</option>';
-            regions.forEach(r => { const opt = document.createElement('option'); opt.value = r.id; opt.textContent = r.label; sel.appendChild(opt); });
+            regions.forEach(r => {
+                const opt = document.createElement('option');
+                opt.value = r.id;
+                opt.textContent = r.label;
+                sel.appendChild(opt);
+            });
         }
         function loadDistricts(regionId) {
             if (typeof HKAddress === 'undefined') return;
             const districts = HKAddress.getDistrictsForRegion(regionId);
             const sel = document.getElementById('district-select');
             sel.innerHTML = '<option value="">Select District</option>';
-            districts.forEach(d => { const opt = document.createElement('option'); opt.value = d; opt.textContent = d; sel.appendChild(opt); });
+            districts.forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d;
+                opt.textContent = d;
+                sel.appendChild(opt);
+            });
         }
         function updateAddressPreview() {
-            // simple preview
             const name = document.getElementById('recipient-name').value;
             const region = document.getElementById('region-select');
             const district = document.getElementById('district-select');
@@ -303,7 +354,10 @@
                 if (name) parts.push(name);
                 if (address) parts.push(address);
                 if (district.value) parts.push(district.value);
-                if (region.value) { const r = document.querySelector('#region-select option:checked'); if (r) parts.push(r.textContent); }
+                if (region.value) {
+                    const r = document.querySelector('#region-select option:checked');
+                    if (r) parts.push(r.textContent);
+                }
                 if (mobile) parts.push('📱 +852 ' + mobile);
                 previewText.textContent = parts.join(', ');
                 previewDiv.classList.add('show');
@@ -325,8 +379,13 @@
             if (!mobile) errors.push('Mobile required');
             else if (!/^\d{8}$/.test(mobile)) errors.push('Mobile must be 8 digits');
             const statusDiv = document.getElementById('address-validation-status');
-            if (errors.length === 0) { statusDiv.innerHTML = '<span style="color:#48bb78;">✅ Address is valid</span>'; return true; }
-            else { statusDiv.innerHTML = '<span style="color:#e53e3e;">❌ ' + errors.join('; ') + '</span>'; return false; }
+            if (errors.length === 0) {
+                statusDiv.innerHTML = '<span style="color:#48bb78;">✅ Address is valid</span>';
+                return true;
+            } else {
+                statusDiv.innerHTML = '<span style="color:#e53e3e;">❌ ' + errors.join('; ') + '</span>';
+                return false;
+            }
         }
         function saveAddress() {
             const data = {
@@ -343,10 +402,18 @@
 
         function proceedToUpload() {
             const cart = JSON.parse(localStorage.getItem('cart')) || [];
-            if (cart.length === 0) { alert('Cart is empty'); return; }
-            if (!selectedShipping) { alert('Please select shipping method'); return; }
+            if (cart.length === 0) {
+                alert('Cart is empty');
+                return;
+            }
+            if (!selectedShipping) {
+                alert('Please select shipping method');
+                return;
+            }
             if (selectedShipping !== 'pickup') {
-                if (!validateAddress()) { return; }
+                if (!validateAddress()) {
+                    return;
+                }
                 saveAddress();
             }
             localStorage.setItem('selectedShipping', selectedShipping);
@@ -359,6 +426,7 @@
             const total = cart.reduce((s, i) => s + i.quantity, 0);
             document.getElementById('cart-count').textContent = total;
         }
+
         function checkLoginStatus() {
             const user = localStorage.getItem('currentUser');
             const display = document.getElementById('user-display');
@@ -369,9 +437,16 @@
         }
         function logout() { localStorage.removeItem('currentUser'); window.location.href='index.html'; }
 
-        document.addEventListener('DOMContentLoaded', function() {
+        // ============================
+        // INIT
+        // ============================
+        document.addEventListener('DOMContentLoaded', async function() {
+            await loadShippingMethods();
             selectedShipping = localStorage.getItem('selectedShipping');
-            if (selectedShipping) document.getElementById(selectedShipping)?.classList.add('selected');
+            if (selectedShipping) {
+                const el = document.getElementById(selectedShipping);
+                if (el) el.classList.add('selected');
+            }
             loadRegions();
             loadCartItems();
             checkLoginStatus();
@@ -379,9 +454,14 @@
             ['recipient-name','street-address','mobile-number'].forEach(id => {
                 document.getElementById(id).addEventListener('input', updateAddressPreview);
             });
-            document.getElementById('region-select').addEventListener('change', function() { loadDistricts(this.value); updateAddressPreview(); });
+            document.getElementById('region-select').addEventListener('change', function() {
+                loadDistricts(this.value);
+                updateAddressPreview();
+            });
             document.getElementById('district-select').addEventListener('change', updateAddressPreview);
-            setTimeout(() => { if (typeof applyLanguage === 'function') applyLanguage(); }, 100);
+            setTimeout(() => {
+                if (typeof applyLanguage === 'function') applyLanguage();
+            }, 100);
         });
     </script>
 </body>
