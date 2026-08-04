@@ -82,12 +82,21 @@ async function getProducts() {
     return products;
 }
 
-async function addProduct(productData) {
-    const docRef = await db.collection('products').add({
-        ...productData,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    return docRef.id;
+async function addProduct(productData, productId) {
+    // If productId is provided, use it as the document ID
+    if (productId) {
+        await db.collection('products').doc(productId).set({
+            ...productData,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        return productId;
+    } else {
+        const docRef = await db.collection('products').add({
+            ...productData,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        return docRef.id;
+    }
 }
 
 async function updateProduct(productId, updates) {
@@ -101,7 +110,7 @@ async function deleteProduct(productId) {
     await db.collection('products').doc(productId).delete();
 }
 
-// ---------- SETTINGS ----------
+// ---------- SETTINGS (Legacy - kept for compatibility) ----------
 async function getSettings() {
     const doc = await db.collection('settings').doc('site-settings').get();
     if (doc.exists) return doc.data();
@@ -115,7 +124,7 @@ async function updateSettings(settingsData) {
     }, { merge: true });
 }
 
-// ---------- SITE CONFIG (Public Settings) ----------
+// ---------- SITE CONFIG (Public Settings - NEW) ----------
 async function getSiteConfig() {
     const doc = await db.collection('siteConfig').doc('public').get();
     if (doc.exists) {
@@ -128,22 +137,31 @@ async function updateSiteConfig(data) {
     await db.collection('siteConfig').doc('public').set(data, { merge: true });
 }
 
-// Make available globally
-wwindow.dbService = {
+// ============================
+// EXPORT ALL FUNCTIONS
+// ============================
+window.dbService = {
+    // Users
     createUserProfile,
     getUserProfile,
     getUserByPhone,
     generateCustomerNumber,
+    // Orders
     createOrder,
     getOrdersForUser,
     getAllOrders,
     updateOrderStatus,
+    // Products
     getProducts,
     addProduct,
     updateProduct,
     deleteProduct,
+    // Settings
     getSettings,
     updateSettings,
-    getSiteConfig,          // ← add this
-    updateSiteConfig        // ← add this
+    // Site Config (NEW)
+    getSiteConfig,
+    updateSiteConfig
 };
+
+console.log('✅ dbService loaded successfully with Site Config functions!');
