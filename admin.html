@@ -1903,6 +1903,23 @@
                 if (typeof applyLanguage === 'function') applyLanguage();
             }, 100);
         });
+
+         //checkAdminlogin
+         
+        function checkAdminLogin() {
+    const isAdmin = localStorage.getItem('isAdmin');
+    const adminLoginDiv = document.getElementById('admin-login');
+    const adminDashboardDiv = document.getElementById('admin-dashboard');
+    
+    if (isAdmin === 'true') {
+        adminLoginDiv.style.display = 'none';
+        adminDashboardDiv.style.display = 'block';
+        loadAdminData();   // loads orders, customers, etc.
+    } else {
+        adminLoginDiv.style.display = 'block';
+        adminDashboardDiv.style.display = 'none';
+    }
+}
     </script>
 </body>
 </html>
