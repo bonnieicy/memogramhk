@@ -545,6 +545,26 @@
 
         // Make toggle function global
         window.toggleOrderDetails = toggleOrderDetails;
+
+
+        //show payment status (Stripe extension)
+
+        // In order-success.html
+const urlParams = new URLSearchParams(window.location.search);
+const orderId = urlParams.get('order');
+
+if (orderId) {
+    db.collection('orders').doc(orderId).onSnapshot((doc) => {
+        if (doc.exists) {
+            const order = doc.data();
+            if (order.status === 'paid' || order.status === 'processing') {
+                document.getElementById('payment-status').innerHTML = '✅ Payment confirmed! Your order is being processed.';
+            } else if (order.status === 'pending_payment') {
+                document.getElementById('payment-status').innerHTML = '⏳ Payment pending... Please wait.';
+            }
+        }
+    });
+}
     </script>
 </body>
 </html>
