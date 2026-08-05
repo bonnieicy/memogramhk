@@ -266,6 +266,19 @@
                 document.getElementById('verification-notice').classList.add('show');
                 
                 showMessage('', '');
+
+                // After user creation
+                console.log('1. User created', user.uid);
+
+                // Generate customer number
+                console.log('2. Before generating customer number');
+                const customerNumber = await dbService.generateCustomerNumber();
+                console.log('3. Customer number generated:', customerNumber);
+
+                // Save user profile
+                console.log('4. Before saving user profile');
+                await dbService.createUserProfile(user.uid, { ... });
+                console.log('5. User profile saved');
                 
             } catch (error) {
                 console.error('Registration error:', error);
