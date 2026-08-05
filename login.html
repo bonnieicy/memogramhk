@@ -68,7 +68,7 @@
                 </small>
             </div>
             
-            <button type="submit" class="form-button">
+            <button type="submit" class="form-button" id="loginBtn">
                 <i class="fas fa-sign-in-alt"></i> <span data-lang="login.button">Login</span>
             </button>
         </form>
@@ -113,6 +113,10 @@
             const phone = document.getElementById('phone').value.trim();
             const password = document.getElementById('password').value;
             const messageDiv = document.getElementById('login-message');
+            const loginBtn = document.getElementById('loginBtn');
+            
+            // Reset message
+            messageDiv.innerHTML = '';
             
             // Validation
             if (!phone || !password) {
@@ -129,13 +133,17 @@
             }
             
             // Show loading
-            showMessage('Logging in...', 'info');
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
+            showMessage('Checking credentials...', 'info');
             
             try {
                 // 1. Check if phone exists in Firestore
                 const userRecord = await dbService.getUserByPhone(phone);
                 if (!userRecord) {
-                    showMessage('Phone number not registered. Please register first.', 'error');
+                    showMessage('Phone number not registered. Please <a href="register.html">register here</a>.', 'error');
+                    loginBtn.disabled = false;
+                    loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
                     return;
                 }
                 
@@ -144,7 +152,23 @@
                 const userCredential = await firebase.auth().signInWithEmailAndPassword(email, password);
                 const user = userCredential.user;
                 
-                // 3. Save user info to localStorage for session (optional)
+                // 3. Check if email is verified
+                if (!user.emailVerified) {
+                    // Sign out immediately
+                    await firebase.auth().signOut();
+                    showMessage(
+                        '❌ Please verify your email address before logging in. ' +
+                        'Check your inbox (including spam/junk) for the verification link. ' +
+                        'If you didn\'t receive it, please <a href="register.html">register again</a> ' +
+                        'or contact support.',
+                        'error'
+                    );
+                    loginBtn.disabled = false;
+                    loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
+                    return;
+                }
+                
+                // 4. Save user info to localStorage for session
                 const userData = {
                     uid: user.uid,
                     name: userRecord.name,
@@ -166,16 +190,21 @@
                         errorMessage += 'Invalid phone or password.';
                         break;
                     case 'auth/invalid-email':
-                        errorMessage += 'Invalid phone number.';
+                        errorMessage += 'Invalid phone number format.';
+                        break;
+                    case 'auth/too-many-requests':
+                        errorMessage += 'Too many failed attempts. Please try again later.';
                         break;
                     default:
                         errorMessage += error.message;
                 }
                 showMessage(errorMessage, 'error');
+                loginBtn.disabled = false;
+                loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
             }
         });
 
-        function showMessage(text, type) {
+        function showMessage(html, type) {
             const messageDiv = document.getElementById('login-message');
             const colors = {
                 error: '#e53e3e',
@@ -192,7 +221,7 @@
             messageDiv.innerHTML = `
                 <div style="padding: 12px 20px; background: ${color}15; color: ${color}; 
                             border-radius: 8px; border-left: 4px solid ${color};">
-                    <i class="fas fa-${icon}"></i> ${text}
+                    <i class="fas fa-${icon}"></i> ${html}
                 </div>
             `;
         }

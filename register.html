@@ -16,6 +16,39 @@
     <script src="js/firebase-config.js"></script>
     <script src="js/db-service.js"></script>
     <script src="js/language.js"></script>
+    
+    <style>
+        .verification-notice {
+            display: none;
+            text-align: center;
+            padding: 30px;
+            background: #f0f4ff;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+        .verification-notice.show {
+            display: block;
+        }
+        .verification-notice .icon {
+            font-size: 60px;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        .resend-btn {
+            padding: 10px 25px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        .resend-btn:hover {
+            background: #5a67d8;
+            transform: scale(1.02);
+        }
+    </style>
 </head>
 
 <body>
@@ -44,73 +77,95 @@
             Register to track your orders and upload photos
         </p>
         
-        <form id="registerForm">
-            <div class="form-group">
-                <label for="name" class="form-label">
-                    <i class="fas fa-user"></i> <span data-lang="register.name">Full Name</span>
-                </label>
-                <input type="text" id="name" class="form-input" 
-                       placeholder="Enter your full name" required>
+        <!-- ===== REGISTRATION FORM ===== -->
+        <div id="registration-form">
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="name" class="form-label">
+                        <i class="fas fa-user"></i> <span data-lang="register.name">Full Name</span>
+                    </label>
+                    <input type="text" id="name" class="form-input" 
+                           placeholder="Enter your full name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="reg-phone" class="form-label">
+                        <i class="fas fa-phone"></i> <span data-lang="register.phone">Phone Number</span>
+                    </label>
+                    <input type="tel" id="reg-phone" class="form-input" 
+                           placeholder="Enter your phone number (e.g., 91234567)" 
+                           required pattern="[0-9]{8,12}">
+                    <small style="color: #666; font-size: 13px; margin-top: 5px; display: block;" data-lang="register.phone_hint">
+                        This will be your login username
+                    </small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email" class="form-label">
+                        <i class="fas fa-envelope"></i> <span data-lang="register.email">Email Address</span> <span style="color:#e53e3e;">*</span>
+                    </label>
+                    <input type="email" id="email" class="form-input" 
+                           placeholder="Enter your email address" required>
+                    <small style="color: #666; font-size: 12px; display: block; margin-top: 4px;" data-lang="register.email_hint">
+                        A verification email will be sent to this address
+                    </small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="reg-password" class="form-label">
+                        <i class="fas fa-lock"></i> <span data-lang="register.password">Password</span>
+                    </label>
+                    <input type="password" id="reg-password" class="form-input" 
+                           placeholder="Create a password (min. 6 characters)" 
+                           required minlength="6">
+                </div>
+                
+                <div class="form-group">
+                    <label for="confirm-password" class="form-label">
+                        <i class="fas fa-lock"></i> <span data-lang="register.confirm_password">Confirm Password</span>
+                    </label>
+                    <input type="password" id="confirm-password" class="form-input" 
+                           placeholder="Confirm your password" required minlength="6">
+                </div>
+                
+                <button type="submit" class="form-button" id="registerBtn">
+                    <i class="fas fa-user-plus"></i> <span data-lang="register.button">Create Account</span>
+                </button>
+            </form>
+            
+            <div class="form-link" data-lang="register.has_account">
+                Already have an account? <a href="login.html" data-lang="register.login_here">Login here</a>
             </div>
             
-            <div class="form-group">
-                <label for="reg-phone" class="form-label">
-                    <i class="fas fa-phone"></i> <span data-lang="register.phone">Phone Number</span>
-                </label>
-                <input type="tel" id="reg-phone" class="form-input" 
-                       placeholder="Enter your phone number (e.g., 91234567)" 
-                       required pattern="[0-9]{8,12}">
-                <small style="color: #666; font-size: 13px; margin-top: 5px; display: block;" data-lang="register.phone_hint">
-                    This will be your login username
-                </small>
-            </div>
+            <div id="register-message" style="margin-top: 20px; text-align: center;"></div>
             
-            <div class="form-group">
-                <label for="email" class="form-label">
-                    <i class="fas fa-envelope"></i> <span data-lang="register.email">Email Address</span> <span style="color:#e53e3e;">*</span>
-                </label>
-                <input type="email" id="email" class="form-input" 
-                       placeholder="Enter your email address" required>
-                <small style="color: #666; font-size: 12px; display: block; margin-top: 4px;" data-lang="register.email_hint">
-                    Order confirmations will be sent to this email
-                </small>
+            <!-- Terms Note -->
+            <div style="margin-top: 30px; padding: 15px; background: #f8f9ff; border-radius: 8px;">
+                <p style="color: #666; font-size: 14px; text-align: center; margin: 0;">
+                    <i class="fas fa-shield-alt"></i> <span data-lang="register.terms">By creating an account, you agree to our</span>
+                    <a href="#" style="color: #667eea;" data-lang="register.terms_link">Terms of Service</a> <span data-lang="common.and">and</span>
+                    <a href="#" style="color: #667eea;" data-lang="register.privacy_link">Privacy Policy</a>
+                </p>
             </div>
-            
-            <div class="form-group">
-                <label for="reg-password" class="form-label">
-                    <i class="fas fa-lock"></i> <span data-lang="register.password">Password</span>
-                </label>
-                <input type="password" id="reg-password" class="form-input" 
-                       placeholder="Create a password (min. 6 characters)" 
-                       required minlength="6">
-            </div>
-            
-            <div class="form-group">
-                <label for="confirm-password" class="form-label">
-                    <i class="fas fa-lock"></i> <span data-lang="register.confirm_password">Confirm Password</span>
-                </label>
-                <input type="password" id="confirm-password" class="form-input" 
-                       placeholder="Confirm your password" required minlength="6">
-            </div>
-            
-            <button type="submit" class="form-button">
-                <i class="fas fa-user-plus"></i> <span data-lang="register.button">Create Account</span>
-            </button>
-        </form>
-        
-        <div class="form-link" data-lang="register.has_account">
-            Already have an account? <a href="login.html" data-lang="register.login_here">Login here</a>
         </div>
         
-        <div id="register-message" style="margin-top: 20px; text-align: center;"></div>
-        
-        <!-- Terms Note -->
-        <div style="margin-top: 30px; padding: 15px; background: #f8f9ff; border-radius: 8px;">
-            <p style="color: #666; font-size: 14px; text-align: center; margin: 0;">
-                <i class="fas fa-shield-alt"></i> <span data-lang="register.terms">By creating an account, you agree to our</span>
-                <a href="#" style="color: #667eea;" data-lang="register.terms_link">Terms of Service</a> <span data-lang="common.and">and</span>
-                <a href="#" style="color: #667eea;" data-lang="register.privacy_link">Privacy Policy</a>
+        <!-- ===== VERIFICATION NOTICE (shown after registration) ===== -->
+        <div id="verification-notice" class="verification-notice">
+            <div class="icon"><i class="fas fa-envelope"></i></div>
+            <h2 style="color: #333; margin-bottom: 10px;">Verify Your Email</h2>
+            <p style="color: #666; line-height: 1.7; max-width: 400px; margin: 0 auto;">
+                We've sent a verification link to <strong id="verification-email"></strong>.
+                Please check your inbox and click the link to activate your account.
             </p>
+            <div style="margin-top: 20px;">
+                <button class="resend-btn" onclick="resendVerification()">
+                    <i class="fas fa-redo"></i> Resend Verification Email
+                </button>
+                <button class="form-button" style="margin-top: 15px; background: #48bb78;" onclick="goToLogin()">
+                    <i class="fas fa-sign-in-alt"></i> Go to Login
+                </button>
+            </div>
+            <div id="resend-message" style="margin-top: 15px; font-size: 14px;"></div>
         </div>
     </div>
 
@@ -126,6 +181,9 @@
     </footer>
 
     <script>
+        let currentUserEmail = '';
+        let currentUserUid = '';
+
         document.getElementById('registerForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             
@@ -135,6 +193,7 @@
             const password = document.getElementById('reg-password').value;
             const confirmPassword = document.getElementById('confirm-password').value;
             const messageDiv = document.getElementById('register-message');
+            const registerBtn = document.getElementById('registerBtn');
             
             // Validation
             if (!name || !phone || !email || !password || !confirmPassword) {
@@ -143,6 +202,10 @@
             }
             if (phone.length < 8 || phone.length > 12) {
                 showMessage('Phone number must be 8-12 digits', 'error');
+                return;
+            }
+            if (!/^\d{8,12}$/.test(phone)) {
+                showMessage('Phone number must contain only digits', 'error');
                 return;
             }
             if (password.length < 6) {
@@ -155,96 +218,124 @@
             }
             
             try {
+                registerBtn.disabled = true;
+                registerBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
+                showMessage('Creating account...', 'info');
+                
                 // 1. Check if phone already exists in Firestore
                 const existingUser = await dbService.getUserByPhone(phone);
                 if (existingUser) {
                     showMessage('Phone number already registered. Please login instead.', 'error');
+                    registerBtn.disabled = false;
+                    registerBtn.innerHTML = '<i class="fas fa-user-plus"></i> Create Account';
                     return;
                 }
                 
                 // 2. Create user in Firebase Auth
                 const userCredential = await firebase.auth().createUserWithEmailAndPassword(email, password);
                 const user = userCredential.user;
+                currentUserEmail = email;
+                currentUserUid = user.uid;
                 
-                // 3. Generate customer number
+                // 3. Send email verification
+                await user.sendEmailVerification();
+                
+                // 4. Generate customer number
                 const customerNumber = await dbService.generateCustomerNumber();
                 
-                // 4. Save user profile to Firestore
+                // 5. Save user profile to Firestore
                 await dbService.createUserProfile(user.uid, {
                     name: name,
                     phone: phone,
                     email: email,
                     customerNumber: customerNumber,
-                    isAdmin: false
+                    isAdmin: false,
+                    emailVerified: false,
+                    registeredAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
                 
-                // 5. Update display name
+                // 6. Update display name
                 await user.updateProfile({ displayName: name });
                 
-                // 6. Save session
-                localStorage.setItem('currentUser', JSON.stringify({
-                    uid: user.uid,
-                    name: name,
-                    phone: phone,
-                    email: email,
-                    customerNumber: customerNumber
-                }));
+                // 7. Sign out (so they can't access until email is verified)
+                await firebase.auth().signOut();
                 
-                // 7. Show success
-                showMessage(`
-                    <div style="text-align: center;">
-                        <div style="font-size: 18px; font-weight: bold; color: #48bb78; margin-bottom: 10px;">
-                            <i class="fas fa-check-circle"></i> Registration Successful!
-                        </div>
-                        <div style="background: #f0f4ff; padding: 15px; border-radius: 8px; margin: 15px 0;">
-                            <div style="font-size: 14px; color: #4a5568; margin-bottom: 5px;">Your Customer Number:</div>
-                            <div style="font-size: 24px; font-weight: bold; color: #667eea; letter-spacing: 2px;">
-                                ${customerNumber}
-                            </div>
-                        </div>
-                        <p style="color: #666; font-size: 14px;">Please save your customer number for future reference.</p>
-                    </div>
-                `, 'success');
+                // 8. Show verification notice
+                document.getElementById('registration-form').style.display = 'none';
+                document.getElementById('verification-email').textContent = email;
+                document.getElementById('verification-notice').classList.add('show');
                 
-                // 8. Redirect after 3 seconds
-                setTimeout(() => {
-                    window.location.href = 'index.html';
-                }, 3000);
+                showMessage('', '');
                 
             } catch (error) {
                 console.error('Registration error:', error);
                 let errorMessage = 'Registration failed: ';
                 switch(error.code) {
                     case 'auth/email-already-in-use':
-                        errorMessage += 'Email already registered.';
+                        errorMessage = 'Email already registered. Please use a different email.';
                         break;
                     case 'auth/weak-password':
-                        errorMessage += 'Password too weak.';
+                        errorMessage = 'Password too weak. Please use at least 6 characters.';
+                        break;
+                    case 'auth/invalid-email':
+                        errorMessage = 'Invalid email address. Please check and try again.';
                         break;
                     default:
                         errorMessage += error.message;
                 }
                 showMessage(errorMessage, 'error');
+                registerBtn.disabled = false;
+                registerBtn.innerHTML = '<i class="fas fa-user-plus"></i> Create Account';
+                
+                // If user was created but failed to save to Firestore, delete the auth user
+                if (error.code !== 'auth/email-already-in-use') {
+                    try {
+                        const user = firebase.auth().currentUser;
+                        if (user) await user.delete();
+                    } catch (e) {}
+                }
             }
         });
 
         function showMessage(html, type) {
             const messageDiv = document.getElementById('register-message');
+            if (!html || !type) {
+                messageDiv.innerHTML = '';
+                return;
+            }
             const colors = {
                 error: '#e53e3e',
-                success: '#48bb78'
+                success: '#48bb78',
+                info: '#667eea'
             };
             const color = colors[type] || '#4a5568';
-            if (type === 'success') {
-                messageDiv.innerHTML = html;
-            } else {
-                messageDiv.innerHTML = `
-                    <div style="padding: 12px 20px; background: ${color}15; color: ${color}; 
-                                border-radius: 8px; border-left: 4px solid ${color};">
-                        <i class="fas fa-exclamation-circle"></i> ${html}
-                    </div>
-                `;
+            messageDiv.innerHTML = `
+                <div style="padding: 12px 20px; background: ${color}15; color: ${color}; 
+                            border-radius: 8px; border-left: 4px solid ${color};">
+                    <i class="fas fa-exclamation-circle"></i> ${html}
+                </div>
+            `;
+        }
+
+        // Resend verification email
+        async function resendVerification() {
+            const msgDiv = document.getElementById('resend-message');
+            try {
+                // Sign in temporarily to resend
+                const userCredential = await firebase.auth().signInWithEmailAndPassword(
+                    document.getElementById('verification-email').textContent,
+                    document.getElementById('reg-password').value
+                );
+                await userCredential.user.sendEmailVerification();
+                await firebase.auth().signOut();
+                msgDiv.innerHTML = '<span style="color:#48bb78;">✅ Verification email resent! Please check your inbox.</span>';
+            } catch (error) {
+                msgDiv.innerHTML = `<span style="color:#e53e3e;">❌ Error: ${error.message}</span>`;
             }
+        }
+
+        function goToLogin() {
+            window.location.href = 'login.html';
         }
 
         // Auto-redirect if already logged in
