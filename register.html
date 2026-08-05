@@ -84,17 +84,14 @@
                     <label for="name" class="form-label">
                         <i class="fas fa-user"></i> <span data-lang="register.name">Full Name</span>
                     </label>
-                    <input type="text" id="name" class="form-input" 
-                           placeholder="Enter your full name" required>
+                    <input type="text" id="name" class="form-input" placeholder="Enter your full name" required>
                 </div>
                 
                 <div class="form-group">
                     <label for="reg-phone" class="form-label">
                         <i class="fas fa-phone"></i> <span data-lang="register.phone">Phone Number</span>
                     </label>
-                    <input type="tel" id="reg-phone" class="form-input" 
-                           placeholder="Enter your phone number (e.g., 91234567)" 
-                           required pattern="[0-9]{8,12}">
+                    <input type="tel" id="reg-phone" class="form-input" placeholder="Enter your phone number (e.g., 91234567)" required pattern="[0-9]{8,12}">
                     <small style="color: #666; font-size: 13px; margin-top: 5px; display: block;" data-lang="register.phone_hint">
                         This will be your login username
                     </small>
@@ -104,8 +101,7 @@
                     <label for="email" class="form-label">
                         <i class="fas fa-envelope"></i> <span data-lang="register.email">Email Address</span> <span style="color:#e53e3e;">*</span>
                     </label>
-                    <input type="email" id="email" class="form-input" 
-                           placeholder="Enter your email address" required>
+                    <input type="email" id="email" class="form-input" placeholder="Enter your email address" required>
                     <small style="color: #666; font-size: 12px; display: block; margin-top: 4px;" data-lang="register.email_hint">
                         A verification email will be sent to this address
                     </small>
@@ -115,17 +111,14 @@
                     <label for="reg-password" class="form-label">
                         <i class="fas fa-lock"></i> <span data-lang="register.password">Password</span>
                     </label>
-                    <input type="password" id="reg-password" class="form-input" 
-                           placeholder="Create a password (min. 6 characters)" 
-                           required minlength="6">
+                    <input type="password" id="reg-password" class="form-input" placeholder="Create a password (min. 6 characters)" required minlength="6">
                 </div>
                 
                 <div class="form-group">
                     <label for="confirm-password" class="form-label">
                         <i class="fas fa-lock"></i> <span data-lang="register.confirm_password">Confirm Password</span>
                     </label>
-                    <input type="password" id="confirm-password" class="form-input" 
-                           placeholder="Confirm your password" required minlength="6">
+                    <input type="password" id="confirm-password" class="form-input" placeholder="Confirm your password" required minlength="6">
                 </div>
                 
                 <button type="submit" class="form-button" id="registerBtn">
@@ -149,7 +142,7 @@
             </div>
         </div>
         
-        <!-- ===== VERIFICATION NOTICE (shown after registration) ===== -->
+        <!-- ===== VERIFICATION NOTICE ===== -->
         <div id="verification-notice" class="verification-notice">
             <div class="icon"><i class="fas fa-envelope"></i></div>
             <h2 style="color: #333; margin-bottom: 10px;">Verify Your Email</h2>
@@ -222,7 +215,8 @@
                 registerBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
                 showMessage('Creating account...', 'info');
                 
-                // 1. Check if phone already exists in Firestore
+                // 1. Check if phone exists in Firestore
+                console.log('1. Checking phone existence');
                 const existingUser = await dbService.getUserByPhone(phone);
                 if (existingUser) {
                     showMessage('Phone number already registered. Please login instead.', 'error');
@@ -232,18 +226,24 @@
                 }
                 
                 // 2. Create user in Firebase Auth
+                console.log('2. Creating auth user');
                 const userCredential = await firebase.auth().createUserWithEmailAndPassword(email, password);
                 const user = userCredential.user;
+                console.log('3. Auth user created:', user.uid);
                 currentUserEmail = email;
                 currentUserUid = user.uid;
                 
                 // 3. Send email verification
+                console.log('4. Sending verification email');
                 await user.sendEmailVerification();
                 
-                // 4. Generate customer number
+                // 4. Generate customer number (this is where the permission error might happen)
+                console.log('5. Generating customer number...');
                 const customerNumber = await dbService.generateCustomerNumber();
+                console.log('6. Customer number generated:', customerNumber);
                 
                 // 5. Save user profile to Firestore
+                console.log('7. Saving user profile...');
                 await dbService.createUserProfile(user.uid, {
                     name: name,
                     phone: phone,
@@ -253,12 +253,14 @@
                     emailVerified: false,
                     registeredAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
+                console.log('8. User profile saved successfully');
                 
                 // 6. Update display name
                 await user.updateProfile({ displayName: name });
                 
-                // 7. Sign out (so they can't access until email is verified)
+                // 7. Sign out
                 await firebase.auth().signOut();
+                console.log('9. Signed out');
                 
                 // 8. Show verification notice
                 document.getElementById('registration-form').style.display = 'none';
@@ -266,46 +268,42 @@
                 document.getElementById('verification-notice').classList.add('show');
                 
                 showMessage('', '');
-
-                // After user creation
-                console.log('1. User created', user.uid);
-
-                // Generate customer number
-                console.log('2. Before generating customer number');
-                const customerNumber = await dbService.generateCustomerNumber();
-                console.log('3. Customer number generated:', customerNumber);
-
-                // Save user profile
-                console.log('4. Before saving user profile');
-                await dbService.createUserProfile(user.uid, { ... });
-                console.log('5. User profile saved');
                 
             } catch (error) {
                 console.error('Registration error:', error);
                 let errorMessage = 'Registration failed: ';
-                switch(error.code) {
-                    case 'auth/email-already-in-use':
-                        errorMessage = 'Email already registered. Please use a different email.';
-                        break;
-                    case 'auth/weak-password':
-                        errorMessage = 'Password too weak. Please use at least 6 characters.';
-                        break;
-                    case 'auth/invalid-email':
-                        errorMessage = 'Invalid email address. Please check and try again.';
-                        break;
-                    default:
-                        errorMessage += error.message;
+                if (error.code === 'permission-denied' || error.message.includes('Missing or insufficient permissions')) {
+                    errorMessage = 'Permission error: The server cannot complete this action. Please contact support.';
+                } else {
+                    switch(error.code) {
+                        case 'auth/email-already-in-use':
+                            errorMessage = 'Email already registered. Please use a different email.';
+                            break;
+                        case 'auth/weak-password':
+                            errorMessage = 'Password too weak. Please use at least 6 characters.';
+                            break;
+                        case 'auth/invalid-email':
+                            errorMessage = 'Invalid email address. Please check and try again.';
+                            break;
+                        default:
+                            errorMessage += error.message;
+                    }
                 }
                 showMessage(errorMessage, 'error');
                 registerBtn.disabled = false;
                 registerBtn.innerHTML = '<i class="fas fa-user-plus"></i> Create Account';
                 
-                // If user was created but failed to save to Firestore, delete the auth user
-                if (error.code !== 'auth/email-already-in-use') {
+                // Cleanup: if user was created but not saved, delete the auth user
+                if (error.code !== 'auth/email-already-in-use' && error.code !== 'auth/weak-password' && error.code !== 'auth/invalid-email') {
                     try {
-                        const user = firebase.auth().currentUser;
-                        if (user) await user.delete();
-                    } catch (e) {}
+                        const currentUser = firebase.auth().currentUser;
+                        if (currentUser) {
+                            console.log('Deleting partially created user:', currentUser.uid);
+                            await currentUser.delete();
+                        }
+                    } catch (e) {
+                        console.warn('Cleanup delete failed:', e);
+                    }
                 }
             }
         });
@@ -330,14 +328,15 @@
             `;
         }
 
-        // Resend verification email
         async function resendVerification() {
             const msgDiv = document.getElementById('resend-message');
             try {
                 // Sign in temporarily to resend
+                const password = prompt('Please enter your password to resend the verification email:');
+                if (!password) return;
                 const userCredential = await firebase.auth().signInWithEmailAndPassword(
                     document.getElementById('verification-email').textContent,
-                    document.getElementById('reg-password').value
+                    password
                 );
                 await userCredential.user.sendEmailVerification();
                 await firebase.auth().signOut();

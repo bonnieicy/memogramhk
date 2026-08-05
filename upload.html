@@ -7,313 +7,71 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        /* Bigger Green Complete Button */
-        .upload-button {
-            padding: 20px 50px !important;
-            font-size: 22px !important;
-            min-height: 70px;
-            background: #4CAF50 !important;
-            color: white !important;
-            border: none;
-            border-radius: 12px;
-            font-weight: bold;
-            cursor: pointer;
-            float: right;
-            margin-top: 20px;
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        
-        .upload-button:hover:not(:disabled) {
-            background: #388E3C !important;
-            transform: scale(1.03);
-            box-shadow: 0 6px 25px rgba(76, 175, 80, 0.4);
-        }
-        
-        .upload-button:active:not(:disabled) {
-            transform: scale(0.97);
-        }
-        
-        .upload-button:disabled {
-            background: #ccc !important;
-            cursor: not-allowed;
-            transform: none !important;
-            box-shadow: none !important;
-        }
-        
-        .upload-container {
-            background: white;
-            border-radius: 12px;
-            padding: 30px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
-        }
-        
-        .upload-section {
-            margin-bottom: 40px;
-            padding-bottom: 30px;
-            border-bottom: 2px solid #f1f1f1;
-        }
-        
-        .upload-section:last-child {
-            border-bottom: none;
-            margin-bottom: 0;
-        }
-        
-        .upload-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-            flex-wrap: wrap;
-        }
-        
-        .upload-header h3 {
-            color: #333;
-            font-size: 20px;
-        }
-        
-        .upload-count {
-            background: #667eea;
-            color: white;
-            padding: 5px 15px;
-            border-radius: 20px;
-            font-size: 14px;
-            font-weight: bold;
-        }
-        
-        .upload-box {
-            border: 3px dashed #c3dafe;
-            border-radius: 12px;
-            padding: 40px 20px;
-            text-align: center;
-            background: #f8f9ff;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-        
-        .upload-box:hover {
-            border-color: #667eea;
-            background: #f0f4ff;
-        }
-        
-        .upload-box.dragover {
-            border-color: #667eea;
-            background: #e6f7ff;
-        }
-        
-        .upload-icon {
-            font-size: 56px;
-            color: #667eea;
-            margin-bottom: 15px;
-        }
-        
-        .upload-text {
-            color: #4a5568;
-            font-size: 18px;
-            margin-bottom: 8px;
-        }
-        
-        .upload-subtext {
-            color: #718096;
-            font-size: 14px;
-        }
-        
-        .upload-box input[type="file"] {
-            display: none;
-        }
-        
-        .upload-preview {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-            gap: 15px;
-            margin-top: 20px;
-        }
-        
-        .preview-item {
-            position: relative;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
-            background: #f8f9ff;
-        }
-        
-        .preview-img {
-            width: 100%;
-            height: 150px;
-            object-fit: cover;
-            display: block;
-        }
-        
-        .preview-overlay {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: rgba(0,0,0,0.7);
-            color: white;
-            padding: 5px 8px;
-            font-size: 11px;
-            text-align: center;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        
-        .remove-preview {
-            position: absolute;
-            top: 5px;
-            right: 5px;
-            background: #fc8181;
-            color: white;
-            border: none;
-            border-radius: 50%;
-            width: 25px;
-            height: 25px;
-            cursor: pointer;
-            font-size: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.3s;
-        }
-        
-        .remove-preview:hover {
-            background: #e53e3e;
-            transform: scale(1.1);
-        }
-        
-        .upload-progress {
-            margin-top: 15px;
-            color: #4a5568;
-            font-size: 14px;
-        }
-        
-        .upload-status {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 20px;
-            padding-top: 20px;
-            border-top: 2px solid #f1f1f1;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
-        
-        .upload-summary h3 {
-            margin-bottom: 8px;
-            color: #333;
-        }
-        
-        .upload-summary p {
-            color: #666;
-        }
-        
-        .progress-bar-container {
-            background: #e2e8f0;
-            height: 10px;
-            border-radius: 5px;
-            margin-top: 10px;
-            overflow: hidden;
-            width: 100%;
-            max-width: 400px;
-        }
-        
-        .progress-bar {
-            background: #667eea;
-            height: 100%;
-            width: 0%;
-            transition: width 0.5s ease;
-            border-radius: 5px;
-        }
-        
-        .order-summary-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 30px;
-            margin-top: 15px;
-        }
-        
-        .order-summary-item {
-            padding: 10px 0;
-            border-bottom: 1px solid #eee;
-            display: flex;
-            justify-content: space-between;
-        }
-        
-        .order-summary-item:last-child {
-            border-bottom: none;
-        }
-        
-        .total-amount-box {
-            border-top: 2px solid #667eea;
-            margin-top: 25px;
-            padding-top: 20px;
-            display: flex;
-            justify-content: space-between;
-            font-size: 20px;
-            font-weight: bold;
-        }
-        
-        @media (max-width: 768px) {
-            .upload-header {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 10px;
-            }
-            
-            .upload-status {
-                flex-direction: column;
-                align-items: stretch;
-            }
-            
-            .upload-button {
-                width: 100%;
-                justify-content: center;
-            }
-            
-            .upload-preview {
-                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-            }
-        }
+        /* keep your existing styles */
+        .upload-button { padding: 20px 50px !important; font-size: 22px !important; min-height: 70px; background: #4CAF50 !important; color: white !important; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; float: right; margin-top: 20px; transition: all 0.3s ease; display: flex; align-items: center; gap: 12px; }
+        .upload-button:hover:not(:disabled) { background: #388E3C !important; transform: scale(1.03); box-shadow: 0 6px 25px rgba(76, 175, 80, 0.4); }
+        .upload-button:disabled { background: #ccc !important; cursor: not-allowed; }
+        .upload-container { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 5px 20px rgba(0,0,0,0.08); }
+        .upload-section { margin-bottom: 40px; padding-bottom: 30px; border-bottom: 2px solid #f1f1f1; }
+        .upload-section:last-child { border-bottom: none; }
+        .upload-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .upload-header h3 { color: #333; font-size: 20px; }
+        .upload-count { background: #667eea; color: white; padding: 5px 15px; border-radius: 20px; font-size: 14px; font-weight: bold; }
+        .upload-box { border: 3px dashed #c3dafe; border-radius: 12px; padding: 40px 20px; text-align: center; background: #f8f9ff; cursor: pointer; transition: all 0.3s; }
+        .upload-box:hover { border-color: #667eea; background: #f0f4ff; }
+        .upload-box.dragover { border-color: #667eea; background: #e6f7ff; }
+        .upload-icon { font-size: 56px; color: #667eea; margin-bottom: 15px; }
+        .upload-text { color: #4a5568; font-size: 18px; margin-bottom: 8px; }
+        .upload-subtext { color: #718096; font-size: 14px; }
+        .upload-box input[type="file"] { display: none; }
+        .upload-preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; margin-top: 20px; }
+        .preview-item { position: relative; border-radius: 8px; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,0.1); background: #f8f9ff; }
+        .preview-img { width: 100%; height: 150px; object-fit: cover; display: block; }
+        .preview-overlay { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.7); color: white; padding: 5px 8px; font-size: 11px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .remove-preview { position: absolute; top: 5px; right: 5px; background: #fc8181; color: white; border: none; border-radius: 50%; width: 25px; height: 25px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+        .remove-preview:hover { background: #e53e3e; transform: scale(1.1); }
+        .upload-progress { margin-top: 15px; color: #4a5568; font-size: 14px; }
+        .upload-status { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 20px; border-top: 2px solid #f1f1f1; flex-wrap: wrap; gap: 15px; }
+        .upload-summary h3 { margin-bottom: 8px; color: #333; }
+        .upload-summary p { color: #666; }
+        .progress-bar-container { background: #e2e8f0; height: 10px; border-radius: 5px; margin-top: 10px; overflow: hidden; width: 100%; max-width: 400px; }
+        .progress-bar { background: #667eea; height: 100%; width: 0%; transition: width 0.5s ease; border-radius: 5px; }
+        .order-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; margin-top: 15px; }
+        .order-summary-item { padding: 10px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
+        .order-summary-item:last-child { border-bottom: none; }
+        .total-amount-box { border-top: 2px solid #667eea; margin-top: 25px; padding-top: 20px; display: flex; justify-content: space-between; font-size: 20px; font-weight: bold; }
+        @media (max-width: 768px) { .upload-header { flex-direction: column; align-items: flex-start; gap: 10px; } .upload-status { flex-direction: column; align-items: stretch; } .upload-button { width: 100%; justify-content: center; } .upload-preview { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); } }
     </style>
 
-    <!-- Firebase SDKs (compat version – easy to use) -->
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
-
-<!-- Your Firebase config -->
-<script src="js/firebase-config.js"></script>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/db-service.js"></script>
+    <script src="js/language.js"></script>
 </head>
 
-<!-- Language Support -->
-<script src="js/language.js"></script>
-
 <body>
-    <!-- ===== NAVIGATION (with dropdown) ===== -->
+    <!-- === Navigation (same as before) === -->
     <div class="ribbon">
-    <a href="index.html" class="logo">
-        <img src="images/logo.png" alt="memogram logo">
-    </a>
-    <div class="nav-links">
-        <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
-        <div class="dropdown">
-            <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
-            <div class="dropdown-content">
-                <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
-                <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+        <a href="index.html" class="logo"><img src="images/logo.png" alt="memogram logo"></a>
+        <div class="nav-links">
+            <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
+            <div class="dropdown">
+                <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
+                <div class="dropdown-content">
+                    <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
+                    <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+                </div>
             </div>
+            <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
+            <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
+            <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
+            <button id="languageToggle" class="lang-btn">繁體</button>
         </div>
-        <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
-        <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
-        <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
-        <button id="languageToggle" class="lang-btn">繁體</button>
     </div>
-</div>
-   
 
     <div class="container">
         <h1 class="page-title" data-lang="upload.title">Upload Your Photos</h1>
@@ -322,7 +80,6 @@
         </p>
         
         <div class="upload-container" id="upload-container">
-            <!-- Upload sections will be generated by JavaScript -->
             <div class="text-center" style="padding: 40px; color: #666;" id="no-items-message">
                 <i class="fas fa-cloud-upload-alt" style="font-size: 80px; margin-bottom: 20px; color: #ddd;"></i>
                 <h3 data-lang="upload.no_items">No items in cart</h3>
@@ -333,7 +90,6 @@
             </div>
         </div>
         
-        <!-- Upload Summary -->
         <div class="cart-container mt-30" id="upload-summary" style="display: none;">
             <div class="upload-status">
                 <div class="upload-summary">
@@ -343,51 +99,44 @@
                         <div class="progress-bar" id="upload-progress-bar"></div>
                     </div>
                 </div>
-                
                 <button class="upload-button" id="complete-button" disabled onclick="completeOrder()">
                     <i class="fas fa-check-circle"></i> <span data-lang="upload.complete_order">Complete Order</span>
                 </button>
             </div>
         </div>
         
-        <!-- Order Summary -->
         <div class="cart-container mt-30" id="order-summary" style="display: none;">
             <h2 class="section-title" data-lang="upload.order_summary">Order Summary</h2>
-            <div id="order-details">
-                <!-- Order details will be loaded here -->
-            </div>
+            <div id="order-details"></div>
         </div>
     </div>
 
     <!-- Footer -->
     <footer style="background: #333; color: white; padding: 40px 0; margin-top: 60px;">
         <div class="container" style="display: flex; justify-content: space-between; flex-wrap: wrap;">
-            <div style="margin-bottom: 20px;">
-                <h3 data-lang="footer.title">MemogramHK</h3>
-                <p data-lang="footer.subtitle">Professional photo printing services</p>
-            </div>
-            <div style="margin-bottom: 20px;">
-                <h4 data-lang="footer.shipping">Shipping Methods</h4>
+            <div><h3 data-lang="footer.title">MemogramHK</h3><p data-lang="footer.subtitle">Professional photo printing services</p></div>
+            <div><h4 data-lang="footer.shipping">Shipping Methods</h4>
                 <p><i class="fas fa-shipping-fast"></i> <span data-lang="footer.sf_express">SF Express</span></p>
                 <p><i class="fas fa-mail-bulk"></i> <span data-lang="footer.hk_post">Hong Kong Post Office</span></p>
                 <p><i class="fas fa-map-marker-alt"></i> <span data-lang="footer.pickup">Pick up at Tsuen Wan Station</span></p>
             </div>
-            <div style="margin-bottom: 20px;">
-                <h4 data-lang="footer.contact">Contact</h4>
+            <div><h4 data-lang="footer.contact">Contact</h4>
                 <p><i class="fas fa-phone"></i> <span data-lang="footer.phone">+852 6284 1694</span></p>
                 <p><i class="fas fa-clock"></i> <span data-lang="footer.hours">Mon-Sat: 8am-5pm</span></p>
                 <p><i class="fas fa-envelope"></i> <span data-lang="footer.email">info@memogramhk.com</span></p>
             </div>
         </div>
         <div style="text-align: center; padding-top: 20px; border-top: 1px solid #444; margin-top: 20px;">
-            <p>&copy; 2024 MemogramHK. <span data-lang="footer.copyright">All rights reserved.</span></p>
+            <p>&copy; 2026 MemogramHK. <span data-lang="footer.copyright">All rights reserved.</span></p>
         </div>
     </footer>
 
-    <!-- JavaScript -->
     <script>
-        let uploadedFiles = {};
+        // ============================
+        // GLOBALS
+        // ============================
         let cart = [];
+        let uploadedFiles = {}; // key: productIndex, value: array of File objects
         let totalPhotosNeeded = 0;
 
         // ============================
@@ -406,7 +155,6 @@
                 orderSummary.style.display = 'none';
                 return;
             }
-            
             noItemsMessage.style.display = 'none';
             uploadSummary.style.display = 'block';
             orderSummary.style.display = 'block';
@@ -416,11 +164,9 @@
             
             cart.forEach((item, index) => {
                 totalPhotosNeeded += item.quantity;
-                
                 const section = document.createElement('div');
                 section.className = 'upload-section';
                 section.id = `upload-section-${index}`;
-                
                 section.innerHTML = `
                     <div class="upload-header">
                         <h3>${item.name} (<span data-lang="upload.photos_needed">photos needed</span>: ${item.quantity})</h3>
@@ -428,35 +174,25 @@
                             <span id="uploaded-${index}">0</span> / ${item.quantity}
                         </div>
                     </div>
-                    
                     <div class="upload-box" id="dropzone-${index}" 
                          ondragover="handleDragOver(event, ${index})"
                          ondragleave="handleDragLeave(event, ${index})"
                          ondrop="handleDrop(event, ${index})"
                          onclick="document.getElementById('file-input-${index}').click()">
-                        <div class="upload-icon">
-                            <i class="fas fa-cloud-upload-alt"></i>
-                        </div>
+                        <div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
                         <div class="upload-text" data-lang="upload.click_to_upload">Click or drag photos to upload</div>
                         <div class="upload-subtext" data-lang="upload.upload_photos">Upload ${item.quantity} photos for ${item.name}</div>
                         <input type="file" id="file-input-${index}" multiple accept="image/*" 
                                onchange="handleFileSelect(this, ${index})" style="display: none;">
                     </div>
-                    
                     <div id="preview-${index}" class="upload-preview"></div>
-                    
                     <div class="upload-progress" id="progress-${index}">
                         <span id="progress-text-${index}" data-lang="upload.ready_to_upload">Ready to upload</span>
                     </div>
                 `;
-                
                 container.appendChild(section);
-                
-                if (!uploadedFiles[index]) {
-                    uploadedFiles[index] = [];
-                }
+                if (!uploadedFiles[index]) uploadedFiles[index] = [];
             });
-            
             updateUploadSummary();
             loadOrderSummary();
         }
@@ -477,67 +213,45 @@
             
             files.forEach((file, fileIndex) => {
                 if (!file.type.match('image.*')) {
-                    alert(`${file.name} is not an image file. Please upload images only.`);
+                    alert(`${file.name} is not an image file.`);
                     return;
                 }
-                
                 const reader = new FileReader();
                 reader.onload = function(e) {
                     addPreview(file, e.target.result, productIndex, current + fileIndex);
                 };
                 reader.readAsDataURL(file);
-                
-                if (!uploadedFiles[productIndex]) {
-                    uploadedFiles[productIndex] = [];
-                }
+                if (!uploadedFiles[productIndex]) uploadedFiles[productIndex] = [];
                 uploadedFiles[productIndex].push({
                     file: file,
                     previewId: `preview-${productIndex}-${Date.now()}-${fileIndex}`
                 });
-                
                 updateUploadProgress(productIndex);
             });
-            
             input.value = '';
         }
 
         // ============================
         // DRAG & DROP
         // ============================
-        function handleDragOver(e, productIndex) {
-            e.preventDefault();
-            e.stopPropagation();
-            document.getElementById(`dropzone-${productIndex}`).classList.add('dragover');
-        }
-
-        function handleDragLeave(e, productIndex) {
-            e.preventDefault();
-            e.stopPropagation();
-            document.getElementById(`dropzone-${productIndex}`).classList.remove('dragover');
-        }
-
+        function handleDragOver(e, productIndex) { e.preventDefault(); e.stopPropagation(); document.getElementById(`dropzone-${productIndex}`).classList.add('dragover'); }
+        function handleDragLeave(e, productIndex) { e.preventDefault(); e.stopPropagation(); document.getElementById(`dropzone-${productIndex}`).classList.remove('dragover'); }
         function handleDrop(e, productIndex) {
-            e.preventDefault();
-            e.stopPropagation();
-            document.getElementById(`dropzone-${productIndex}`).classList.remove('dragover');
-            
+            e.preventDefault(); e.stopPropagation(); document.getElementById(`dropzone-${productIndex}`).classList.remove('dragover');
             const files = Array.from(e.dataTransfer.files);
             const input = document.getElementById(`file-input-${productIndex}`);
-            
             const dataTransfer = new DataTransfer();
             files.forEach(file => dataTransfer.items.add(file));
             input.files = dataTransfer.files;
-            
             handleFileSelect(input, productIndex);
         }
 
         // ============================
-        // ADD PREVIEW
+        // PREVIEW FUNCTIONS
         // ============================
         function addPreview(file, dataUrl, productIndex, index) {
             const preview = document.getElementById(`preview-${productIndex}`);
             const previewId = `preview-${productIndex}-${Date.now()}-${index}`;
-            
             const previewItem = document.createElement('div');
             previewItem.className = 'preview-item';
             previewItem.id = previewId;
@@ -548,13 +262,11 @@
                     <i class="fas fa-times"></i>
                 </button>
             `;
-            
             preview.appendChild(previewItem);
         }
 
         function removePreview(previewId, productIndex) {
             document.getElementById(previewId)?.remove();
-            
             const fileIndex = uploadedFiles[productIndex]?.findIndex(f => f.previewId === previewId);
             if (fileIndex > -1) {
                 uploadedFiles[productIndex].splice(fileIndex, 1);
@@ -562,15 +274,10 @@
             }
         }
 
-        // ============================
-        // UPDATE PROGRESS
-        // ============================
         function updateUploadProgress(productIndex) {
             const uploaded = uploadedFiles[productIndex]?.length || 0;
             const needed = cart[productIndex]?.quantity || 0;
-            
             document.getElementById(`uploaded-${productIndex}`).textContent = uploaded;
-            
             const progressText = document.getElementById(`progress-text-${productIndex}`);
             if (uploaded === needed) {
                 progressText.textContent = `✓ All ${needed} photos uploaded`;
@@ -579,29 +286,21 @@
                 progressText.textContent = `${uploaded} of ${needed} photos uploaded`;
                 progressText.style.color = '#4a5568';
             }
-            
             updateUploadSummary();
         }
 
         function updateUploadSummary() {
             let totalUploaded = 0;
             let allComplete = true;
-            
             cart.forEach((item, index) => {
                 const uploaded = uploadedFiles[index]?.length || 0;
                 totalUploaded += uploaded;
-                
-                if (uploaded < item.quantity) {
-                    allComplete = false;
-                }
+                if (uploaded < item.quantity) allComplete = false;
             });
-            
             document.getElementById('uploaded-count').textContent = totalUploaded;
             document.getElementById('total-photos').textContent = totalPhotosNeeded;
-            
             const progressPercent = totalPhotosNeeded > 0 ? (totalUploaded / totalPhotosNeeded) * 100 : 0;
             document.getElementById('upload-progress-bar').style.width = `${progressPercent}%`;
-            
             const completeButton = document.getElementById('complete-button');
             if (allComplete && totalPhotosNeeded > 0) {
                 completeButton.disabled = false;
@@ -613,16 +312,11 @@
             }
         }
 
-        // ============================
-        // LOAD ORDER SUMMARY
-        // ============================
         function loadOrderSummary() {
             const orderDetails = document.getElementById('order-details');
             const cart = JSON.parse(localStorage.getItem('cart')) || [];
             const shippingMethod = localStorage.getItem('selectedShipping');
             const addressData = JSON.parse(localStorage.getItem('fullAddressData')) || {};
-            const address = localStorage.getItem('deliveryAddress') || 'Not specified (Pickup)';
-            
             const shippingLabels = {
                 'sf-express': 'SF Express (2-3 business days)',
                 'hk-post': 'Hong Kong Post Office (3-5 business days)',
@@ -635,19 +329,16 @@
                     <div>
                         <h3 style="margin-bottom: 15px;" data-lang="upload.order_items">Order Items</h3>
             `;
-            
             cart.forEach(item => {
                 html += `
                     <div class="order-summary-item">
                         <span>${item.name} × ${item.quantity}</span>
-                        <span>HK$ ${(item.price * item.quantity).toFixed(2)}</span>
+                        <span>HK$ ${(item.unitPrice * item.quantity).toFixed(2)}</span>
                     </div>
                 `;
             });
-            
             html += `
                     </div>
-                    
                     <div>
                         <h3 style="margin-bottom: 15px;" data-lang="upload.shipping_details">Shipping Details</h3>
                         <div class="order-summary-item">
@@ -655,7 +346,6 @@
                             <span>${shippingLabel}</span>
                         </div>
             `;
-            
             if (addressData && addressData.name) {
                 html += `
                         <div style="padding: 10px 0; border-bottom: 1px solid #eee;">
@@ -670,80 +360,114 @@
                 html += `
                         <div class="order-summary-item">
                             <span data-lang="upload.delivery_address">Delivery Address:</span>
-                            <span>${address}</span>
+                            <span>Pickup</span>
                         </div>
                 `;
             }
-            
             html += `
                     </div>
                 </div>
-                
                 <div class="total-amount-box">
                     <span data-lang="upload.total_amount">Total Amount:</span>
                     <span>HK$ ${localStorage.getItem('orderGrandTotal') || '0.00'}</span>
                 </div>
             `;
-            
             orderDetails.innerHTML = html;
         }
 
         // ============================
-        // COMPLETE ORDER
+        // COMPLETE ORDER (with Firebase Storage + Firestore)
         // ============================
-        function completeOrder() {
+        async function completeOrder() {
+            // Check all photos uploaded
             let allComplete = true;
             cart.forEach((item, index) => {
                 const uploaded = uploadedFiles[index]?.length || 0;
-                if (uploaded < item.quantity) {
-                    allComplete = false;
-                }
+                if (uploaded < item.quantity) allComplete = false;
             });
-            
             if (!allComplete) {
                 alert('Please upload all required photos before completing the order.');
                 return;
             }
-            
+
+            // Get current user
+            const user = firebase.auth().currentUser;
+            if (!user) {
+                alert('You must be logged in to place an order. Please login and try again.');
+                window.location.href = 'login.html';
+                return;
+            }
+
+            // Generate order number
             let orderNumber = localStorage.getItem('lastOrderNumber') || '00000';
             orderNumber = String(parseInt(orderNumber) + 1).padStart(5, '0');
             localStorage.setItem('lastOrderNumber', orderNumber);
-            
-            const currentUser = JSON.parse(localStorage.getItem('currentUser')) || {
-                name: 'Walk-in Customer',
-                phone: 'N/A',
-                customerNumber: '00000'
-            };
-            
-            const order = {
+
+            // Prepare order data
+            const orderData = {
                 orderNumber: orderNumber,
-                date: new Date().toLocaleString('en-HK'),
-                items: cart,
+                userId: user.uid,
+                customerEmail: user.email,
+                customerName: '',
+                customerPhone: '',
+                items: cart.map(item => ({
+                    ...item,
+                    uploadedPhotos: [] // will be filled with URLs
+                })),
                 shipping: localStorage.getItem('selectedShipping'),
-                address: localStorage.getItem('deliveryAddress'),
+                address: JSON.parse(localStorage.getItem('fullAddressData')) || {},
                 total: localStorage.getItem('orderGrandTotal'),
                 status: 'processing',
-                photos: uploadedFiles,
-                customerName: currentUser.name,
-                customerPhone: currentUser.phone,
-                customerNumber: currentUser.customerNumber
+                createdAt: new Date().toISOString()
             };
-            
-            const orders = JSON.parse(localStorage.getItem('orders')) || [];
-            orders.push(order);
-            localStorage.setItem('orders', JSON.stringify(orders));
-            
-            localStorage.removeItem('cart');
-            localStorage.removeItem('selectedShipping');
-            localStorage.removeItem('deliveryAddress');
-            localStorage.removeItem('orderItemsTotal');
-            localStorage.removeItem('orderShippingCost');
-            localStorage.removeItem('orderGrandTotal');
-            localStorage.removeItem('totalPhotos');
-            
-            uploadedFiles = {};
-            
-            window.location.href = `order-success.html?order=${orderNumber}`;
+
+            try {
+                const completeBtn = document.getElementById('complete-button');
+                completeBtn.disabled = true;
+                completeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading photos...';
+
+                // Upload each photo to Firebase Storage
+                const storage = firebase.storage();
+                // ✅ 修正：使用斜線分隔 userId 和 timestamp，以符合 Storage 規則
+                const orderPath = `orders/${user.uid}/${Date.now()}`;
+                let photoIndex = 0;
+
+                // For each product group, upload its photos
+                for (let productIdx = 0; productIdx < cart.length; productIdx++) {
+                    const files = uploadedFiles[productIdx] || [];
+                    const photoUrls = [];
+                    for (let fileObj of files) {
+                        const file = fileObj.file;
+                        const ref = storage.ref(`${orderPath}/product_${productIdx}/photo_${photoIndex++}.jpg`);
+                        const snapshot = await ref.put(file);
+                        const downloadUrl = await snapshot.ref.getDownloadURL();
+                        photoUrls.push(downloadUrl);
+                    }
+                    // Store URLs in the order items (match product index)
+                    orderData.items[productIdx].uploadedPhotos = photoUrls;
+                }
+
+                // Now save the order document to Firestore
+                const docRef = await db.collection('orders').add(orderData);
+
+                // Clear cart and local session data
+                localStorage.removeItem('cart');
+                localStorage.removeItem('selectedShipping');
+                localStorage.removeItem('fullAddressData');
+                localStorage.removeItem('orderItemsTotal');
+                localStorage.removeItem('orderShippingCost');
+                localStorage.removeItem('orderGrandTotal');
+
+                // Redirect to success
+                window.location.href = `order-success.html?order=${orderNumber}`;
+
+            } catch (error) {
+                console.error('Order completion error:', error);
+                alert('Failed to complete order: ' + error.message);
+                const completeBtn = document.getElementById('complete-button');
+                completeBtn.disabled = false;
+                completeBtn.innerHTML = '<i class="fas fa-check-circle"></i> Complete Order';
+            }
         }
 
         // ============================
@@ -751,45 +475,33 @@
         // ============================
         function checkLoginStatus() {
             const user = localStorage.getItem('currentUser');
-            const userDisplay = document.getElementById('user-display');
-            
-            if (user && userDisplay) {
-                const userData = JSON.parse(user);
-                userDisplay.innerHTML = `
-                    <a href="customer-orders.html">
-                        <i class="fas fa-user"></i> ${userData.name}
-                    </a>
-                    <a href="#" onclick="logout()" style="font-size: 14px;">
-                        <i class="fas fa-sign-out-alt"></i>
-                    </a>
-                `;
+            const display = document.getElementById('user-display');
+            if (user && display) {
+                const data = JSON.parse(user);
+                display.innerHTML = `<a href="customer-orders.html"><i class="fas fa-user"></i> ${data.name}</a><a href="#" onclick="logout()" style="font-size:14px;"><i class="fas fa-sign-out-alt"></i></a>`;
             }
         }
-
-        function logout() {
-            localStorage.removeItem('currentUser');
-            window.location.href = 'index.html';
-        }
+        function logout() { localStorage.removeItem('currentUser'); window.location.href='index.html'; }
 
         // ============================
-        // INITIALIZE
+        // INIT
         // ============================
         document.addEventListener('DOMContentLoaded', function() {
             loadUploadSections();
             checkLoginStatus();
-            
-            const cart = JSON.parse(localStorage.getItem('cart')) || [];
-            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
-            document.getElementById('cart-count').textContent = totalItems;
-            
-            setTimeout(function() {
-                if (typeof applyLanguage === 'function') {
-                    applyLanguage();
+            // If not logged in, redirect to login
+            firebase.auth().onAuthStateChanged(function(user) {
+                if (!user) {
+                    // If on upload page, you must be logged in
+                    if (window.location.pathname.includes('upload.html')) {
+                        // Don't redirect immediately – show a message
+                    }
                 }
-            }, 100);
+            });
+            setTimeout(function() { if (typeof applyLanguage === 'function') applyLanguage(); }, 100);
         });
 
-        // Make functions available globally
+        // Make functions globally accessible
         window.handleFileSelect = handleFileSelect;
         window.removePreview = removePreview;
         window.completeOrder = completeOrder;

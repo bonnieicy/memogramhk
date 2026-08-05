@@ -46,14 +46,13 @@
         
         <form id="loginForm">
             <div class="form-group">
-                <label for="phone" class="form-label">
-                    <i class="fas fa-phone"></i> <span data-lang="login.phone">Phone Number</span>
+                <label for="email" class="form-label">
+                    <i class="fas fa-envelope"></i> <span data-lang="register.email">Email Address</span>
                 </label>
-                <input type="tel" id="phone" class="form-input" 
-                       placeholder="Enter your phone number (e.g., 91234567)" 
-                       required pattern="[0-9]{8,12}">
-                <small style="color: #666; font-size: 13px; margin-top: 5px; display: block;" data-lang="login.phone_hint">
-                    8-12 digits, Hong Kong phone number format
+                <input type="email" id="email" class="form-input" 
+                       placeholder="Enter your email address" required>
+                <small style="color: #666; font-size: 13px; margin-top: 5px; display: block;">
+                    Use the email you registered with
                 </small>
             </div>
             
@@ -73,7 +72,7 @@
             </button>
         </form>
         
-        <!-- 更明顯的註冊按鈕 -->
+        <!-- Register Button -->
         <div style="text-align: center; margin-top: 25px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
             <p style="color: #666; margin-bottom: 12px;" data-lang="login.no_account">Don't have an account?</p>
             <a href="register.html" class="action-button primary" style="display: inline-flex; width: auto; padding: 12px 40px; text-decoration: none;">
@@ -89,12 +88,11 @@
                 <i class="fas fa-info-circle"></i> <span data-lang="login.demo">Demo Login (For Testing)</span>
             </h4>
             <p style="color: #666; font-size: 14px; margin-bottom: 5px;">
-                <strong><span data-lang="login.phone">Phone</span>:</strong> 91234567
+                <strong><span data-lang="register.email">Email</span>:</strong> (use the email you registered with)
             </p>
             <p style="color: #666; font-size: 14px;">
-                <strong><span data-lang="login.password">Password</span>:</strong> 123456
+                <strong><span data-lang="login.password">Password</span>:</strong> (your registered password)
             </p>
-            <p style="color:#999; font-size:12px;">(You must register first using the demo phone and password)</p>
         </div>
     </div>
 
@@ -112,45 +110,44 @@
     <!-- ===== JAVASCRIPT ===== -->
     <script>
         // ============================
-        // CHECK AUTH STATE ON LOAD (FIX)
+        // CHECK AUTH STATE ON LOAD
         // ============================
         document.addEventListener('DOMContentLoaded', async function() {
-            // 1. 先檢查 Firebase 的實際登入狀態
+            // Listen to Firebase Auth state
             firebase.auth().onAuthStateChanged(async function(user) {
                 if (user) {
-                    // 有用戶登入
+                    // Already logged in
                     if (user.emailVerified) {
-                        // 已驗證 → 直接去首頁
+                        // Redirect to home
                         window.location.href = 'index.html';
                     } else {
-                        // 未驗證 → 留在登入頁，並顯示提示
+                        // Not verified – stay on login page and show message
                         showMessage(
-                            '⚠️ Your email is not verified. Please check your inbox (including spam) for the verification link. ' +
-                            'If you didn\'t receive it, you can <a href="register.html">register again</a> or contact support.',
+                            '⚠️ Your email is not verified. Please check your inbox (including spam) for the verification link.',
                             'info'
                         );
-                        // 清除 localStorage 中可能殘留的 currentUser
+                        // Clear any stale localStorage
                         localStorage.removeItem('currentUser');
                     }
                 } else {
-                    // 冇用戶登入 → 清除 localStorage 中可能殘留的 currentUser
+                    // Not logged in – clear localStorage just in case
                     localStorage.removeItem('currentUser');
                 }
             });
             
-            // 應用語言
+            // Apply language
             if (typeof applyLanguage === 'function') {
                 setTimeout(applyLanguage, 100);
             }
         });
 
         // ============================
-        // LOGIN FORM SUBMIT
+        // LOGIN FORM SUBMIT (Email + Password)
         // ============================
         document.getElementById('loginForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             
-            const phone = document.getElementById('phone').value.trim();
+            const email = document.getElementById('email').value.trim();
             const password = document.getElementById('password').value;
             const messageDiv = document.getElementById('login-message');
             const loginBtn = document.getElementById('loginBtn');
@@ -159,12 +156,12 @@
             messageDiv.innerHTML = '';
             
             // Validation
-            if (!phone || !password) {
+            if (!email || !password) {
                 showMessage('Please fill in all fields', 'error');
                 return;
             }
-            if (phone.length < 8 || phone.length > 12) {
-                showMessage('Phone number must be 8-12 digits', 'error');
+            if (!email.includes('@')) {
+                showMessage('Please enter a valid email address', 'error');
                 return;
             }
             if (password.length < 6) {
@@ -178,21 +175,11 @@
             showMessage('Checking credentials...', 'info');
             
             try {
-                // 1. Check if phone exists in Firestore
-                const userRecord = await dbService.getUserByPhone(phone);
-                if (!userRecord) {
-                    showMessage('Phone number not registered. Please <a href="register.html">register here</a>.', 'error');
-                    loginBtn.disabled = false;
-                    loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
-                    return;
-                }
-                
-                // 2. Sign in with Firebase Auth using email derived from phone
-                const email = phone + '@memogramhk.com';
+                // 1. Sign in with Firebase Auth using email + password
                 const userCredential = await firebase.auth().signInWithEmailAndPassword(email, password);
                 const user = userCredential.user;
                 
-                // 3. Check if email is verified
+                // 2. Check if email is verified
                 if (!user.emailVerified) {
                     // Sign out immediately
                     await firebase.auth().signOut();
@@ -208,13 +195,28 @@
                     return;
                 }
                 
+                // 3. Get user profile from Firestore
+                const userRecord = await dbService.getUserProfile(user.uid);
+                if (!userRecord) {
+                    // User exists in Auth but not in Firestore – create the profile
+                    await dbService.createUserProfile(user.uid, {
+                        name: user.displayName || 'Customer',
+                        phone: 'N/A',
+                        email: email,
+                        customerNumber: await dbService.generateCustomerNumber(),
+                        isAdmin: false,
+                        emailVerified: true,
+                        registeredAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+                
                 // 4. Save user info to localStorage for session
                 const userData = {
                     uid: user.uid,
-                    name: userRecord.name,
-                    phone: userRecord.phone,
-                    email: userRecord.email,
-                    customerNumber: userRecord.customerNumber
+                    name: userRecord?.name || user.displayName || 'Customer',
+                    phone: userRecord?.phone || 'N/A',
+                    email: email,
+                    customerNumber: userRecord?.customerNumber || '00000'
                 };
                 localStorage.setItem('currentUser', JSON.stringify(userData));
                 
@@ -226,11 +228,13 @@
                 let errorMessage = 'Login failed: ';
                 switch(error.code) {
                     case 'auth/user-not-found':
+                        errorMessage += 'No account found with this email. Please <a href="register.html">register here</a>.';
+                        break;
                     case 'auth/wrong-password':
-                        errorMessage += 'Invalid phone or password.';
+                        errorMessage += 'Incorrect password. Please try again.';
                         break;
                     case 'auth/invalid-email':
-                        errorMessage += 'Invalid phone number format.';
+                        errorMessage += 'Invalid email format.';
                         break;
                     case 'auth/too-many-requests':
                         errorMessage += 'Too many failed attempts. Please try again later.';

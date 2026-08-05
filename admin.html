@@ -485,6 +485,77 @@
             flex: 1;
         }
 
+        /* Photo Modal */
+        .photo-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .photo-modal .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            width: 100%;
+        }
+        .photo-modal .modal-content h3 {
+            margin-bottom: 15px;
+        }
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .photo-grid .photo-item {
+            background: #f8f9ff;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .photo-grid .photo-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+        .photo-grid .photo-item .photo-actions {
+            display: flex;
+            justify-content: center;
+            padding: 8px;
+            gap: 10px;
+        }
+        .photo-grid .photo-item .photo-actions a {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .photo-grid .photo-item .photo-actions a:hover {
+            text-decoration: underline;
+        }
+        .close-modal {
+            display: block;
+            margin: 20px auto 0;
+            padding: 10px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .close-modal:hover {
+            background: #5a67d8;
+        }
+
         @media (max-width: 768px) {
             .admin-tabs {
                 flex-direction: column;
@@ -520,6 +591,9 @@
             }
             .shipping-method-item .shipping-actions {
                 justify-content: center;
+            }
+            .photo-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
             }
         }
     </style>
@@ -938,7 +1012,7 @@
             if (isAdmin === 'true') {
                 adminLoginDiv.style.display = 'none';
                 adminDashboardDiv.style.display = 'block';
-                loadAdminData(); // load orders, customers, products, etc.
+                loadAdminData();
             } else {
                 adminLoginDiv.style.display = 'block';
                 adminDashboardDiv.style.display = 'none';
@@ -946,9 +1020,8 @@
         }
 
         // ============================
-        // ADMIN LOGIN WITH AUTO-CREATE
+        // ADMIN LOGIN
         // ============================
-
         document.getElementById('adminLoginForm').addEventListener('submit', async function(e) {
             e.preventDefault();
 
@@ -957,7 +1030,6 @@
             const msg = document.getElementById('admin-login-message');
             const loginBtn = document.getElementById('adminLoginBtn');
 
-            // Convert to email if needed
             const email = username.includes('@') ? username : username + '@memogramhk.com';
 
             try {
@@ -965,43 +1037,31 @@
                 loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
                 msg.innerHTML = '<span style="color:#667eea;">Signing in...</span>';
 
-                // 1. Sign in with Firebase Auth
                 const userCredential = await firebase.auth().signInWithEmailAndPassword(email, password);
                 const user = userCredential.user;
-
                 console.log('✅ Signed in:', user.uid);
                 msg.innerHTML = '<span style="color:#667eea;">Checking admin status...</span>';
 
-                // 2. Get user document from Firestore
                 const docRef = firebase.firestore().collection('users').doc(user.uid);
                 const docSnap = await docRef.get();
 
                 if (docSnap.exists) {
                     const userData = docSnap.data();
-                    console.log('User data:', userData);
-
                     if (userData.isAdmin === true) {
-                        // Admin login successful
                         localStorage.setItem('isAdmin', 'true');
                         localStorage.setItem('adminUser', JSON.stringify({
                             uid: user.uid,
                             email: user.email,
                             name: userData.name || 'Admin'
                         }));
-
                         msg.innerHTML = '<span style="color:#48bb78;">✅ Login successful! Loading dashboard...</span>';
-                        setTimeout(() => {
-                            window.location.reload();
-                        }, 1500);
+                        setTimeout(() => { window.location.reload(); }, 1500);
                     } else {
-                        // Not an admin – sign out
                         await firebase.auth().signOut();
                         msg.innerHTML = '<span style="color:#e53e3e;">❌ You do not have admin privileges.</span>';
                     }
                 } else {
-                    // User document doesn't exist – create one
                     msg.innerHTML = '<span style="color:#667eea;">Creating admin profile...</span>';
-
                     await firebase.firestore().collection('users').doc(user.uid).set({
                         name: 'Administrator',
                         email: email,
@@ -1010,18 +1070,14 @@
                         isAdmin: true,
                         registeredAt: new Date().toISOString()
                     });
-
                     localStorage.setItem('isAdmin', 'true');
                     localStorage.setItem('adminUser', JSON.stringify({
                         uid: user.uid,
                         email: user.email,
                         name: 'Administrator'
                     }));
-
                     msg.innerHTML = '<span style="color:#48bb78;">✅ Admin profile created! Loading dashboard...</span>';
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 1500);
+                    setTimeout(() => { window.location.reload(); }, 1500);
                 }
             } catch (error) {
                 console.error('Admin login error:', error);
@@ -1043,7 +1099,7 @@
                 try { await firebase.auth().signOut(); } catch (e) {}
             } finally {
                 loginBtn.disabled = false;
-                loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> <span data-lang="admin.login_button">Login as Admin</span>';
+                loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
             }
         });
 
@@ -1065,126 +1121,202 @@
         }
 
         async function loadAdminData() {
-            loadOrdersTable();
-            loadCustomersTable();
+            await loadOrdersTable();
+            await loadCustomersTable();
             await loadProductsManagement();
-            await loadSettings();
+            await loadSettings(); // this loads shipping methods
         }
 
         // ============================
-        // ORDERS (demo – still uses localStorage)
+        // ORDERS (FIRESTORE)
         // ============================
-        function loadOrdersTable() {
-            const orders = JSON.parse(localStorage.getItem('orders')) || [];
-            document.getElementById('stat-total-orders').textContent = orders.length;
-            document.getElementById('stat-processing-orders').textContent = orders.filter(o => o.status === 'processing')
-                .length;
-            document.getElementById('stat-completed-orders').textContent = orders.filter(o => o.status === 'completed')
-                .length;
-            document.getElementById('total-orders').textContent = orders.length;
-
+        async function loadOrdersTable() {
             const container = document.getElementById('orders-table-container');
-            if (orders.length === 0) {
-                container.innerHTML =
-                    `<div class="text-center" style="padding:40px;color:#666;"><i class="fas fa-clipboard-list" style="font-size:60px;color:#ddd;"></i><h3 data-lang="admin.no_orders">No orders yet</h3><p>Orders will appear here when customers place them</p></div>`;
-                return;
-            }
+            try {
+                let ordersSnapshot;
+                try {
+                    ordersSnapshot = await db.collection('orders').orderBy('createdAt', 'desc').get();
+                } catch (orderError) {
+                    console.warn('Order by createdAt failed, loading without ordering:', orderError);
+                    ordersSnapshot = await db.collection('orders').get();
+                }
 
-            let html =
-                `<div style="overflow-x:auto;"><table class="admin-table"><thead><tr>
-                <th data-lang="admin.date">Date</th><th data-lang="admin.order_number">Order #</th><th data-lang="admin.items">Items</th>
-                <th data-lang="admin.customer">Customer</th><th>Phone</th><th data-lang="admin.customer_number">Customer #</th>
-                <th data-lang="admin.shipping">Shipping</th><th data-lang="admin.address">Address</th><th data-lang="admin.total">Total</th>
-                <th data-lang="admin.status">Status</th><th data-lang="admin.actions">Actions</th></tr></thead><tbody>`;
-            orders.forEach(order => {
-                const totalItems = order.items.reduce((s, i) => s + i.quantity, 0);
-                const statusClass = order.status === 'completed' ? 'status-completed' : 'status-processing';
-                const statusText = order.status === 'completed' ? 'Completed' : 'Processing';
-                html += `<tr>
-                    <td>${order.date}</td><td><strong>${order.orderNumber}</strong></td><td>${totalItems} photos</td>
-                    <td>${order.customerName || 'Walk-in'}</td><td>${order.customerPhone || 'N/A'}</td>
-                    <td>${order.customerNumber || '00000'}</td>
-                    <td>${order.shipping ? order.shipping.replace('-',' ').toUpperCase() : 'Pickup'}</td>
-                    <td>${(order.address || 'Pickup').substring(0,20)}${(order.address||'').length>20?'...':''}</td>
-                    <td><strong>${order.total}</strong></td>
-                    <td><span class="status-badge ${statusClass}">${statusText}</span></td>
-                    <td>
-                        <button class="view-files-btn" onclick="viewOrderFiles('${order.orderNumber}')"><i class="fas fa-folder"></i> Files</button>
-                        <button class="view-files-btn ${order.status === 'completed' ? 'success' : 'warning'}" onclick="updateOrderStatus('${order.orderNumber}')" style="margin-left:5px;">
-                            <i class="fas fa-${order.status === 'completed' ? 'check' : 'sync'}"></i>
-                        </button>
-                    </td>
-                </tr>`;
-            });
-            html += `</tbody></table></div>`;
-            container.innerHTML = html;
+                const orders = [];
+                ordersSnapshot.forEach(doc => orders.push({ id: doc.id, ...doc.data() }));
+
+                document.getElementById('stat-total-orders').textContent = orders.length;
+                document.getElementById('stat-processing-orders').textContent = orders.filter(o => o.status === 'processing').length;
+                document.getElementById('stat-completed-orders').textContent = orders.filter(o => o.status === 'completed').length;
+                document.getElementById('total-orders').textContent = orders.length;
+
+                if (orders.length === 0) {
+                    container.innerHTML = `<div class="text-center" style="padding:40px;color:#666;">
+                        <i class="fas fa-clipboard-list" style="font-size:60px;color:#ddd;"></i>
+                        <h3 data-lang="admin.no_orders">No orders yet</h3>
+                        <p>Orders will appear here when customers place them</p>
+                    </div>`;
+                    return;
+                }
+
+                let html = `<div style="overflow-x:auto;"><table class="admin-table"><thead><tr>
+                    <th>Date</th><th>Order #</th><th>Items</th>
+                    <th>Customer</th><th>Total</th>
+                    <th>Status</th><th>Photos</th><th>Actions</th></tr></thead><tbody>`;
+                orders.forEach(order => {
+                    const totalItems = order.items ? order.items.reduce((s, i) => s + i.quantity, 0) : 0;
+                    const statusClass = order.status === 'completed' ? 'status-completed' : 'status-processing';
+                    const statusText = order.status === 'completed' ? 'Completed' : 'Processing';
+                    const dateStr = order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-HK') : 'N/A';
+                    html += `<tr>
+                        <td>${dateStr}</td>
+                        <td><strong>${order.orderNumber}</strong></td>
+                        <td>${totalItems}</td>
+                        <td>${order.customerEmail || order.customerName || 'N/A'}</td>
+                        <td><strong>${order.total || '0.00'}</strong></td>
+                        <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                        <td><button class="view-files-btn" onclick="viewOrderPhotos('${order.id}')"><i class="fas fa-folder"></i> View</button></td>
+                        <td>
+                            <button class="view-files-btn ${order.status === 'completed' ? 'success' : 'warning'}" onclick="updateOrderStatus('${order.id}')">
+                                <i class="fas fa-${order.status === 'completed' ? 'check' : 'sync'}"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+                });
+                html += `</tbody></table></div>`;
+                container.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error loading orders:', error);
+                container.innerHTML = `<p style="color:#e53e3e;">Error loading orders: ${error.message}. Please check console for details.</p>`;
+            }
         }
 
-        function viewOrderFiles(orderNumber) {
-            const orders = JSON.parse(localStorage.getItem('orders')) || [];
-            const order = orders.find(o => o.orderNumber === orderNumber);
-            if (!order) { alert('Order not found'); return; }
-            let count = 0;
-            if (order.photos) {
-                Object.keys(order.photos).forEach(idx => count += order.photos[idx].length);
+        // ===== View Order Photos (Modal) =====
+        async function viewOrderPhotos(orderId) {
+            try {
+                const doc = await db.collection('orders').doc(orderId).get();
+                if (!doc.exists) { alert('Order not found'); return; }
+                const order = doc.data();
+                let allPhotos = [];
+                if (order.items && Array.isArray(order.items)) {
+                    order.items.forEach(item => {
+                        if (item.uploadedPhotos && Array.isArray(item.uploadedPhotos)) {
+                            item.uploadedPhotos.forEach(url => {
+                                allPhotos.push({ name: item.name, url });
+                            });
+                        }
+                    });
+                }
+                if (allPhotos.length === 0) {
+                    alert('No photos uploaded for this order.');
+                    return;
+                }
+
+                let html = `<div class="photo-modal" id="photoModal">
+                    <div class="modal-content">
+                        <h3>Order #${order.orderNumber} – Photos</h3>
+                        <div class="photo-grid">`;
+                allPhotos.forEach((p, i) => {
+                    html += `<div class="photo-item">
+                        <img src="${p.url}" alt="${p.name}" loading="lazy">
+                        <div class="photo-actions">
+                            <a href="${p.url}" download="${order.orderNumber}_photo_${i+1}.jpg" target="_blank">Download</a>
+                        </div>
+                    </div>`;
+                });
+                html += `</div>
+                        <button class="close-modal" onclick="this.closest('.photo-modal').remove()">Close</button>
+                    </div>
+                </div>`;
+                document.body.insertAdjacentHTML('beforeend', html);
+            } catch (error) {
+                console.error('Error viewing photos:', error);
+                alert('Failed to load photos: ' + error.message);
             }
-            alert(`Order #${orderNumber} - Total uploaded photos: ${count}\n(Photos are stored in browser memory for demo.)`);
         }
 
-        function updateOrderStatus(orderNumber) {
-            const orders = JSON.parse(localStorage.getItem('orders')) || [];
-            const idx = orders.findIndex(o => o.orderNumber === orderNumber);
-            if (idx === -1) { alert('Order not found'); return; }
-            orders[idx].status = orders[idx].status === 'completed' ? 'processing' : 'completed';
-            localStorage.setItem('orders', JSON.stringify(orders));
-            loadOrdersTable();
-            alert(`Order #${orderNumber} status updated to: ${orders[idx].status}`);
+        // ===== Update Order Status =====
+        async function updateOrderStatus(orderId) {
+            try {
+                const docRef = db.collection('orders').doc(orderId);
+                const doc = await docRef.get();
+                if (!doc.exists) { alert('Order not found'); return; }
+                const currentStatus = doc.data().status;
+                const newStatus = currentStatus === 'completed' ? 'processing' : 'completed';
+                await docRef.update({ status: newStatus });
+                alert(`Order status updated to: ${newStatus}`);
+                await loadOrdersTable();
+            } catch (error) {
+                console.error('Error updating order:', error);
+                alert('Failed to update order: ' + error.message);
+            }
         }
 
         // ============================
-        // CUSTOMERS (demo – still uses localStorage)
+        // CUSTOMERS (FIRESTORE)
         // ============================
-        function loadCustomersTable() {
-            const users = JSON.parse(localStorage.getItem('users')) || [];
-            document.getElementById('stat-total-customers').textContent = users.length;
-            document.getElementById('total-customers').textContent = users.length;
-            const container = document.getElementById('customers-table-container');
-            if (users.length === 0) {
-                container.innerHTML =
-                    `<div class="text-center" style="padding:40px;color:#666;"><i class="fas fa-users" style="font-size:60px;color:#ddd;"></i><h3 data-lang="admin.no_customers">No customers yet</h3><p>Customers will appear here when they register</p></div>`;
-                return;
+        async function loadCustomersTable() {
+            try {
+                const usersSnapshot = await db.collection('users').get();
+                const users = [];
+                usersSnapshot.forEach(doc => users.push({ id: doc.id, ...doc.data() }));
+
+                document.getElementById('stat-total-customers').textContent = users.length;
+                document.getElementById('total-customers').textContent = users.length;
+
+                const container = document.getElementById('customers-table-container');
+                if (users.length === 0) {
+                    container.innerHTML = `<div class="text-center" style="padding:40px;color:#666;">
+                        <i class="fas fa-users" style="font-size:60px;color:#ddd;"></i>
+                        <h3 data-lang="admin.no_customers">No customers yet</h3>
+                        <p>Customers will appear here when they register</p>
+                    </div>`;
+                    return;
+                }
+
+                let html = `<div style="overflow-x:auto;"><table class="admin-table"><thead><tr>
+                    <th>Customer #</th><th>Name</th><th>Phone</th><th>Email</th><th>Registered</th><th>Actions</th></tr></thead><tbody>`;
+                users.forEach(user => {
+                    const registered = user.registeredAt ? new Date(user.registeredAt).toLocaleDateString('en-HK') : 'N/A';
+                    html += `<tr>
+                        <td><strong>${user.customerNumber || 'N/A'}</strong></td>
+                        <td>${user.name || 'N/A'}</td>
+                        <td>${user.phone || 'N/A'}</td>
+                        <td>${user.email || 'N/A'}</td>
+                        <td>${registered}</td>
+                        <td><button class="view-files-btn" onclick="viewCustomerOrders('${user.id}')">View Orders</button></td>
+                    </tr>`;
+                });
+                html += `</tbody></table></div>`;
+                container.innerHTML = html;
+            } catch (error) {
+                console.error('Error loading customers:', error);
+                document.getElementById('customers-table-container').innerHTML = `<p style="color:#e53e3e;">Error loading customers: ${error.message}</p>`;
             }
-            let html =
-                `<div style="overflow-x:auto;"><table class="admin-table"><thead><tr>
-                <th data-lang="admin.customer_number">Customer #</th><th>Name</th><th>Phone</th><th>Email</th><th>Registered</th><th>Orders</th><th data-lang="admin.actions">Actions</th></tr></thead><tbody>`;
-            users.forEach(user => {
-                const orders = JSON.parse(localStorage.getItem('orders')) || [];
-                const orderCount = orders.filter(o => o.customerNumber === user.customerNumber).length;
-                html += `<tr>
-                    <td><strong>${user.customerNumber}</strong></td><td>${user.name}</td><td>${user.phone}</td>
-                    <td>${user.email || 'N/A'}</td><td>${new Date(user.registeredAt).toLocaleDateString('en-HK')}</td>
-                    <td>${orderCount} orders</td>
-                    <td><button class="view-files-btn" onclick="viewCustomerOrders('${user.customerNumber}')"><i class="fas fa-eye"></i> View Orders</button></td>
-                </tr>`;
-            });
-            html += `</tbody></table></div>`;
-            container.innerHTML = html;
         }
 
-        function viewCustomerOrders(customerNumber) {
-            const orders = JSON.parse(localStorage.getItem('orders')) || [];
-            const filtered = orders.filter(o => o.customerNumber === customerNumber);
-            if (filtered.length === 0) { alert(`Customer #${customerNumber} has no orders.`); return; }
-            let msg = `Orders for Customer #${customerNumber}:\n\n`;
-            filtered.forEach(o => {
-                const items = o.items.reduce((s, i) => s + i.quantity, 0);
-                msg += `Order #${o.orderNumber}: ${items} photos, ${o.status}, ${o.total}\n`;
-            });
-            alert(msg);
+        async function viewCustomerOrders(userId) {
+            try {
+                const ordersSnapshot = await db.collection('orders').where('userId', '==', userId).get();
+                const orders = [];
+                ordersSnapshot.forEach(doc => orders.push({ id: doc.id, ...doc.data() }));
+                if (orders.length === 0) {
+                    alert('This customer has no orders.');
+                    return;
+                }
+                let msg = `Orders for customer:\n\n`;
+                orders.forEach(o => {
+                    msg += `Order #${o.orderNumber} – ${o.status} – ${o.total}\n`;
+                });
+                alert(msg);
+            } catch (error) {
+                console.error('Error viewing customer orders:', error);
+                alert('Failed to load orders: ' + error.message);
+            }
         }
 
         // ============================
-        // PRODUCTS MANAGEMENT (FIRESTORE)
+        // PRODUCTS MANAGEMENT (FIRESTORE via dbService)
         // ============================
         let productImageData = null;
 
@@ -1208,18 +1340,14 @@
             document.getElementById('image-preview').src = '';
         }
 
-        // ---- LOAD PRODUCTS FROM FIRESTORE ----
         async function loadProductsManagement() {
             const container = document.getElementById('current-products-list');
-
             try {
                 container.innerHTML = `<div class="text-center" style="padding:40px;color:#666;grid-column:1/-1;">
                     <i class="fas fa-spinner fa-spin" style="font-size:40px;"></i>
                     <p>Loading products from Firestore...</p>
                 </div>`;
-
                 const products = await dbService.getProducts();
-
                 if (Object.keys(products).length === 0) {
                     container.innerHTML = `<div class="text-center" style="padding:40px;color:#666;grid-column:1/-1;">
                         <i class="fas fa-box-open" style="font-size:60px;color:#ddd;"></i>
@@ -1228,7 +1356,6 @@
                     </div>`;
                     return;
                 }
-
                 let html = '';
                 Object.keys(products).forEach(id => {
                     const p = products[id];
@@ -1256,7 +1383,6 @@
                     </div>`;
                 });
                 container.innerHTML = html;
-
             } catch (error) {
                 console.error('Error loading products:', error);
                 container.innerHTML = `<div class="text-center" style="padding:40px;color:#e53e3e;grid-column:1/-1;">
@@ -1270,7 +1396,6 @@
             }
         }
 
-        // ---- ADD PRODUCT TO FIRESTORE ----
         document.getElementById('add-product-form').addEventListener('submit', async function(e) {
             e.preventDefault();
 
@@ -1309,7 +1434,6 @@
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
 
-                // Check if product ID already exists
                 const existingProducts = await dbService.getProducts();
                 if (existingProducts[id]) {
                     msg.className = 'message-box show error';
@@ -1353,7 +1477,6 @@
             }
         });
 
-        // ---- EDIT PRODUCT IN FIRESTORE ----
         async function editProductPrompt(id) {
             const products = await dbService.getProducts();
             const p = products[id];
@@ -1388,7 +1511,6 @@
             }
         }
 
-        // ---- DELETE PRODUCT FROM FIRESTORE ----
         async function deleteProduct(id) {
             if (!confirm(`Delete product "${id}"? This cannot be undone.`)) return;
 
@@ -1396,7 +1518,6 @@
                 const products = await dbService.getProducts();
                 if (!products[id]) { alert('Product not found'); return; }
 
-                // Check if product is in any orders (demo check – we'll keep it simple)
                 const orders = JSON.parse(localStorage.getItem('orders')) || [];
                 let used = false;
                 orders.forEach(o => { if (o.items && o.items.some(i => i.id === id)) used = true; });
@@ -1495,8 +1616,10 @@
             document.getElementById('shipping-message').innerHTML = `<span style="color:#48bb78;">✅ Shipping method deleted!</span>`;
         }
 
+        // This is the missing loadSettings function
         async function loadSettings() {
             await loadShippingMethods();
+            // Other settings can be loaded here if needed
         }
 
         // ============================
@@ -1536,7 +1659,6 @@
         let adIdData = null;
         let packageImageData = null;
 
-        // ---- ADS (FIRESTORE) ----
         document.getElementById('adPhotoUpload').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (file) {
@@ -1838,7 +1960,6 @@
         // ---- LOAD SITE SETTINGS ----
         async function loadSiteSettings() {
             const config = await dbService.getSiteConfig();
-            // Ads preview
             const ads = config?.homeAds || {};
             if (ads.photoPrinting) document.getElementById('adPhotoPreview').innerHTML =
                 `<img src="${ads.photoPrinting}" style="max-width:100%; border-radius:8px;">`;
@@ -1860,7 +1981,7 @@
                 exportedAt: new Date().toISOString(),
                 orders: JSON.parse(localStorage.getItem('orders')) || [],
                 customers: JSON.parse(localStorage.getItem('users')) || [],
-                products: {}, // Products are in Firestore now
+                products: {},
                 shippingMethods: JSON.parse(localStorage.getItem('shippingMethods')) || [],
                 memo: localStorage.getItem('homeMemo') || '',
                 homeAds: JSON.parse(localStorage.getItem('homeAds')) || {},
@@ -1894,7 +2015,6 @@
                 localStorage.removeItem('faqs');
                 localStorage.removeItem('contactInfo');
                 localStorage.removeItem('socialLinks');
-                // Note: Products in Firestore are NOT cleared by this
                 loadAdminData();
                 alert('Test data cleared.');
             }
@@ -1914,11 +2034,7 @@
         async function logout() {
             localStorage.removeItem('isAdmin');
             localStorage.removeItem('currentUser');
-            try {
-                await firebase.auth().signOut();
-            } catch (error) {
-                console.warn('Sign out error:', error);
-            }
+            try { await firebase.auth().signOut(); } catch (e) {}
             window.location.href = 'index.html';
         }
 
