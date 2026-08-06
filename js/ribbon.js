@@ -1,94 +1,166 @@
-// ===== RIBBON & HAMBURGER =====
-document.addEventListener('DOMContentLoaded', function() {
+// ===== js/ribbon.js – Shared Ribbon Functions =====
 
-  // 1. Hamburger toggle
-  const hamburger = document.getElementById('hamburgerBtn');
-  const navLinks = document.getElementById('navLinks');
-  if (hamburger && navLinks) {
-    hamburger.addEventListener('click', function(e) {
-      e.stopPropagation();
-      navLinks.classList.toggle('open');
-    });
-  }
+// ============================
+// UPDATE USER DISPLAY
+// ============================
+function updateUserDisplay(user) {
+    const display = document.getElementById('user-display');
+    if (!display) return;
 
-  // 2. Close menu when clicking outside (optional)
-  document.addEventListener('click', function(event) {
-    const isClickInside = navLinks?.contains(event.target) || hamburger?.contains(event.target);
-    if (!isClickInside && navLinks?.classList.contains('open')) {
-      navLinks.classList.remove('open');
+    if (user) {
+        // User is signed in
+        const email = user.email || 'User';
+        // Try to get display name from Firebase Auth
+        let displayName = user.displayName || email.split('@')[0] || 'User';
+
+        // Optionally, fetch from Firestore to get a nicer name
+        // We'll do it async, but for now we can set a placeholder.
+        // We'll also use a data attribute to store the user UID.
+        display.innerHTML = `
+            <a href="customer-orders.html" style="display:inline-flex;align-items:center;gap:6px;">
+                <i class="fas fa-user-circle"></i> ${displayName}
+            </a>
+            <a href="#" onclick="logoutUser()" style="font-size:14px;margin-left:8px;">
+                <i class="fas fa-sign-out-alt"></i>
+            </a>
+        `;
+
+        // Optionally, fetch the user's name from Firestore and update
+        // This is async – we can do it here.
+        if (firebase && firebase.firestore) {
+            const db = firebase.firestore();
+            db.collection('users').doc(user.uid).get().then(doc => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    const name = data.name || data.displayName || displayName;
+                    // Update just the text part, keeping the icon and logout link
+                    const link = display.querySelector('a[href="customer-orders.html"]');
+                    if (link) {
+                        link.innerHTML = `<i class="fas fa-user-circle"></i> ${name}`;
+                    }
+                }
+            }).catch(err => console.warn('Could not fetch user name:', err));
+        }
+    } else {
+        // User is signed out
+        display.innerHTML = `<a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a>`;
     }
-  });
+}
 
-  // 3. Update cart badge
-  updateCartBadge();
+// ============================
+// LOGOUT FUNCTION
+// ============================
+async function logoutUser() {
+    try {
+        await firebase.auth().signOut();
+        localStorage.removeItem('currentUser');
+        window.location.href = 'index.html';
+    } catch (error) {
+        console.error('Logout error:', error);
+        // Fallback
+        localStorage.removeItem('currentUser');
+        window.location.href = 'index.html';
+    }
+}
 
-  // 4. User display (if logged in)
-  checkLoginStatus();
+// ============================
+// CART BADGE UPDATE
+// ============================
+function updateCartBadge() {
+    const cart = JSON.parse(localStorage.getItem('cart')) || [];
+    const total = cart.reduce((sum, item) => sum + (item.quantity || 0), 0);
+    const badge = document.getElementById('cart-count-badge');
+    if (badge) {
+        if (total > 0) {
+            badge.textContent = total;
+            badge.style.display = 'inline-block';
+        } else {
+            badge.style.display = 'none';
+        }
+    }
+}
 
-  // 5. For mobile dropdown: toggle on click (not hover)
-  const dropbtn = document.querySelector('.dropbtn');
-  if (dropbtn && window.innerWidth <= 768) {
-    dropbtn.addEventListener('click', function(e) {
-      e.preventDefault();
-      const parent = this.closest('.dropdown');
-      parent.classList.toggle('open');
-    });
-  }
+// ============================
+// DROPDOWN TOGGLE (for mobile)
+// ============================
+function toggleDropdown() {
+    const dropdown = document.getElementById('productsDropdown');
+    if (dropdown) {
+        dropdown.classList.toggle('open');
+    }
+}
+
+// ============================
+// HAMBURGER TOGGLE
+// ============================
+function initHamburger() {
+    const hamburger = document.getElementById('hamburgerBtn');
+    const navLinks = document.getElementById('navLinks');
+    if (hamburger && navLinks) {
+        hamburger.addEventListener('click', function(e) {
+            e.stopPropagation();
+            navLinks.classList.toggle('open');
+        });
+        // Close when clicking outside
+        document.addEventListener('click', function(event) {
+            const isClickInside = navLinks.contains(event.target) || hamburger.contains(event.target);
+            if (!isClickInside && navLinks.classList.contains('open')) {
+                navLinks.classList.remove('open');
+            }
+        });
+    }
+    // Mobile dropdown: click instead of hover
+    if (window.innerWidth <= 768) {
+        const dropbtn = document.querySelector('.dropbtn');
+        if (dropbtn) {
+            dropbtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const parent = this.closest('.dropdown');
+                if (parent) parent.classList.toggle('open');
+            });
+        }
+    }
+}
+
+// ============================
+// INIT – called on every page
+// ============================
+document.addEventListener('DOMContentLoaded', function() {
+    // Init hamburger
+    initHamburger();
+
+    // Update cart badge
+    updateCartBadge();
+
+    // Listen to auth state changes
+    if (typeof firebase !== 'undefined' && firebase.auth) {
+        firebase.auth().onAuthStateChanged(function(user) {
+            updateUserDisplay(user);
+        });
+    } else {
+        // Fallback: use localStorage (if Firebase not loaded)
+        const userData = localStorage.getItem('currentUser');
+        if (userData) {
+            try {
+                const user = JSON.parse(userData);
+                // Create a fake user object
+                const fakeUser = { email: user.email, displayName: user.name, uid: user.uid };
+                updateUserDisplay(fakeUser);
+            } catch (e) {
+                updateUserDisplay(null);
+            }
+        } else {
+            updateUserDisplay(null);
+        }
+    }
+
+    // Also handle cart updates from other pages
+    // (We'll rely on the cart badge being updated by cart functions)
 });
 
-// ---- Helper functions ----
-
-function updateCartBadge() {
-  const cart = JSON.parse(localStorage.getItem('cart')) || [];
-  const total = cart.reduce((sum, item) => sum + (item.quantity || 0), 0);
-  const badge = document.getElementById('cart-count-badge');
-  if (badge) {
-    if (total > 0) {
-      badge.textContent = total;
-      badge.style.display = 'inline-block';
-    } else {
-      badge.style.display = 'none';
-    }
-  }
-}
-
-function checkLoginStatus() {
-  const user = firebase.auth().currentUser; // if Firebase Auth is loaded
-  const display = document.getElementById('user-display');
-  if (!display) return;
-  if (user) {
-    // Fetch display name from Firestore or use user.displayName
-    const name = user.displayName || 'User';
-    display.innerHTML = `
-      <a href="customer-orders.html"><i class="fas fa-user"></i> ${name}</a>
-      <a href="#" onclick="logout()" style="font-size:14px;margin-left:8px;"><i class="fas fa-sign-out-alt"></i></a>
-    `;
-  } else {
-    display.innerHTML = `<a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a>`;
-  }
-}
-
-function logout() {
-  firebase.auth().signOut().then(() => {
-    localStorage.removeItem('currentUser');
-    window.location.href = 'index.html';
-  }).catch(error => {
-    console.error('Logout error:', error);
-    // fallback
-    localStorage.removeItem('currentUser');
-    window.location.href = 'index.html';
-  });
-}
-
-// For the dropdown on mobile – called from onclick attribute
-function toggleDropdown() {
-  const dropdown = document.getElementById('productsDropdown');
-  if (dropdown) {
-    dropdown.classList.toggle('open');
-  }
-}
-
-// Call this after any cart changes (e.g., after adding to cart)
-function onCartUpdated() {
-  updateCartBadge();
-}
+// ============================
+// Expose functions to global scope (for inline onclick)
+// ============================
+window.logoutUser = logoutUser;
+window.toggleDropdown = toggleDropdown;
+window.updateCartBadge = updateCartBadge;

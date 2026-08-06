@@ -48,39 +48,37 @@
 <body>
     <!-- ===== NAVIGATION ===== -->
     <div class="ribbon">
-  <a href="index.html" class="logo">
-    <img src="images/logo.png" alt="memogram logo">
-  </a>
-
-  <!-- Hamburger button -->
-  <button class="hamburger" id="hamburgerBtn" aria-label="Toggle menu">
-    <span></span><span></span><span></span>
-  </button>
-
-  <div class="nav-links" id="navLinks">
-    <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
-    <div class="dropdown" id="productsDropdown">
-      <a href="javascript:void(0)" class="dropbtn" onclick="toggleDropdown()">
-        <i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span>
-        <i class="fas fa-chevron-down"></i>
-      </a>
-      <div class="dropdown-content">
-        <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
-        <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
-      </div>
+        <a href="index.html" class="logo">
+            <img src="images/logo.png" alt="memogram logo">
+        </a>
+        <!-- Hamburger button -->
+        <button class="hamburger" id="hamburgerBtn" aria-label="Toggle menu">
+            <span></span><span></span><span></span>
+        </button>
+        <div class="nav-links" id="navLinks">
+            <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
+            <div class="dropdown" id="productsDropdown">
+                <a href="javascript:void(0)" class="dropbtn" onclick="toggleDropdown()">
+                    <i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span>
+                    <i class="fas fa-chevron-down"></i>
+                </a>
+                <div class="dropdown-content">
+                    <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
+                    <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+                </div>
+            </div>
+            <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
+            <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
+            <div id="user-display">
+                <a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a>
+            </div>
+            <a href="cart.html" id="cart-icon">
+                <i class="fas fa-shopping-cart"></i>
+                <span id="cart-count-badge">0</span>
+            </a>
+            <button id="languageToggle" class="lang-btn">繁體</button>
+        </div>
     </div>
-    <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
-    <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
-    <div id="user-display">
-      <a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a>
-    </div>
-    <a href="cart.html" id="cart-icon">
-      <i class="fas fa-shopping-cart"></i>
-      <span id="cart-count-badge">0</span>
-    </a>
-    <button id="languageToggle" class="lang-btn">繁體</button>
-  </div>
-</div>
 
     <div class="container">
         <h1 class="page-title" data-lang="cart.title">Your Shopping Cart</h1>
@@ -186,6 +184,18 @@
         // ============================
         let shippingMethodsCache = [];
         let selectedShipping = null;
+
+        // ============================
+        // GET ORDER TOTAL
+        // ============================
+        function getOrderTotal() {
+            const cart = JSON.parse(localStorage.getItem('cart')) || [];
+            let total = 0;
+            cart.forEach(item => {
+                total += item.unitPrice * item.quantity;
+            });
+            return total;
+        }
 
         // ============================
         // LOAD SHIPPING METHODS (Firestore)
@@ -299,6 +309,9 @@
             localStorage.setItem('orderItemsTotal', itemsTotal.toFixed(2));
             localStorage.setItem('orderShippingCost', shippingCost.toFixed(2));
             localStorage.setItem('orderGrandTotal', grandTotal.toFixed(2));
+
+            // Check pickup eligibility after cart updates
+            checkPickupEligibility();
         }
 
         function updateCartQuantity(index, change, newValue = null) {
@@ -321,13 +334,76 @@
             updateCartCount();
         }
 
+        // ============================
+        // SELECT SHIPPING METHOD
+        // ============================
         function selectShipping(methodId) {
+            const addressSection = document.querySelector('.address-section');
+            const orderTotal = getOrderTotal();
+            const previousSelection = selectedShipping;
+
+            // Check if pickup is selected and order total is below HK$80
+            if (methodId === 'pickup' && orderTotal < 80) {
+                alert('Pickup option is only available for orders over HK$80. Your current total is HK$' + orderTotal.toFixed(2) + '.');
+                
+                // Revert to previous selection (if any) or deselect all
+                if (previousSelection) {
+                    // Re-select the previous method
+                    document.querySelectorAll('.shipping-method').forEach(el => el.classList.remove('selected'));
+                    const prevEl = document.getElementById(previousSelection);
+                    if (prevEl) prevEl.classList.add('selected');
+                    selectedShipping = previousSelection;
+                } else {
+                    // Deselect all
+                    document.querySelectorAll('.shipping-method').forEach(el => el.classList.remove('selected'));
+                    selectedShipping = null;
+                    localStorage.removeItem('selectedShipping');
+                }
+                return;
+            }
+
+            // Update UI selection
             document.querySelectorAll('.shipping-method').forEach(el => el.classList.remove('selected'));
             const el = document.getElementById(methodId);
             if (el) el.classList.add('selected');
+
+            // Update selected shipping
             selectedShipping = methodId;
             localStorage.setItem('selectedShipping', methodId);
+
+            // Show or hide address section
+            if (methodId === 'pickup') {
+                addressSection.style.display = 'none';
+            } else {
+                addressSection.style.display = 'block';
+            }
+
+            // Reload cart to update totals (shipping cost may change)
             loadCartItems();
+        }
+
+        // ============================
+        // CHECK PICKUP ELIGIBILITY
+        // ============================
+        function checkPickupEligibility() {
+            if (selectedShipping !== 'pickup') return;
+            
+            const orderTotal = getOrderTotal();
+            if (orderTotal < 80) {
+                alert('Your order total is now HK$' + orderTotal.toFixed(2) + ', which is below the HK$80 minimum for pickup. Please select another shipping method.');
+                
+                // Deselect pickup
+                document.querySelectorAll('.shipping-method').forEach(el => el.classList.remove('selected'));
+                selectedShipping = null;
+                localStorage.removeItem('selectedShipping');
+                
+                // Show address section
+                const addressSection = document.querySelector('.address-section');
+                addressSection.style.display = 'block';
+                
+                // Reload cart
+                loadCartItems();
+            }
         }
 
         // ============================
@@ -422,16 +498,28 @@
                 alert('Cart is empty');
                 return;
             }
+            
             if (!selectedShipping) {
-                alert('Please select shipping method');
+                alert('Please select a shipping method');
                 return;
             }
+            
+            // Check pickup eligibility again
+            if (selectedShipping === 'pickup') {
+                const orderTotal = getOrderTotal();
+                if (orderTotal < 80) {
+                    alert('Pickup is only available for orders over HK$80. Your total is HK$' + orderTotal.toFixed(2) + '. Please select another shipping method.');
+                    return;
+                }
+            }
+            
             if (selectedShipping !== 'pickup') {
                 if (!validateAddress()) {
                     return;
                 }
                 saveAddress();
             }
+            
             localStorage.setItem('selectedShipping', selectedShipping);
             localStorage.setItem('shippingMethod', selectedShipping);
             window.location.href = 'upload.html';
@@ -459,13 +547,28 @@
         document.addEventListener('DOMContentLoaded', async function() {
             await loadShippingMethods();
             selectedShipping = localStorage.getItem('selectedShipping');
+            
+            const addressSection = document.querySelector('.address-section');
+            
             if (selectedShipping) {
                 const el = document.getElementById(selectedShipping);
                 if (el) el.classList.add('selected');
+                
+                // Hide address section if pickup is selected
+                if (selectedShipping === 'pickup') {
+                    addressSection.style.display = 'none';
+                } else {
+                    addressSection.style.display = 'block';
+                }
+            } else {
+                // Default: show address section
+                addressSection.style.display = 'block';
             }
+            
             loadRegions();
             loadCartItems();
             checkLoginStatus();
+            
             // preview listeners
             ['recipient-name','street-address','mobile-number'].forEach(id => {
                 document.getElementById(id).addEventListener('input', updateAddressPreview);
@@ -475,6 +578,7 @@
                 updateAddressPreview();
             });
             document.getElementById('district-select').addEventListener('change', updateAddressPreview);
+            
             setTimeout(() => {
                 if (typeof applyLanguage === 'function') applyLanguage();
             }, 100);

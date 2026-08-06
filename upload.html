@@ -57,39 +57,23 @@
 <body>
     <!-- === Navigation (same as before) === -->
     <div class="ribbon">
-  <a href="index.html" class="logo">
-    <img src="images/logo.png" alt="memogram logo">
-  </a>
-
-  <!-- Hamburger button -->
-  <button class="hamburger" id="hamburgerBtn" aria-label="Toggle menu">
-    <span></span><span></span><span></span>
-  </button>
-
-  <div class="nav-links" id="navLinks">
-    <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
-    <div class="dropdown" id="productsDropdown">
-      <a href="javascript:void(0)" class="dropbtn" onclick="toggleDropdown()">
-        <i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span>
-        <i class="fas fa-chevron-down"></i>
-      </a>
-      <div class="dropdown-content">
-        <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
-        <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
-      </div>
+        <a href="index.html" class="logo"><img src="images/logo.png" alt="memogram logo"></a>
+        <div class="nav-links">
+            <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
+            <div class="dropdown">
+                <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
+                <div class="dropdown-content">
+                    <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
+                    <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+                </div>
+            </div>
+            <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
+            <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
+            <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
+            <button id="languageToggle" class="lang-btn">繁體</button>
+        </div>
     </div>
-    <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
-    <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
-    <div id="user-display">
-      <a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a>
-    </div>
-    <a href="cart.html" id="cart-icon">
-      <i class="fas fa-shopping-cart"></i>
-      <span id="cart-count-badge">0</span>
-    </a>
-    <button id="languageToggle" class="lang-btn">繁體</button>
-  </div>
-</div>
+
     <div class="container">
         <h1 class="page-title" data-lang="upload.title">Upload Your Photos</h1>
         <p class="page-subtitle" data-lang="upload.subtitle">
@@ -392,11 +376,11 @@
             orderDetails.innerHTML = html;
         }
 
-        // ============================
-        // COMPLETE ORDER (with Firebase Storage + Firestore)
-        // ============================
+        // ================================================================
+        // COMPLETE ORDER – with payment redirect
+        // ================================================================
         async function completeOrder() {
-            // Check all photos uploaded
+            // 1. Check all photos uploaded
             let allComplete = true;
             cart.forEach((item, index) => {
                 const uploaded = uploadedFiles[index]?.length || 0;
@@ -407,7 +391,7 @@
                 return;
             }
 
-            // Get current user
+            // 2. Get current user
             const user = firebase.auth().currentUser;
             if (!user) {
                 alert('You must be logged in to place an order. Please login and try again.');
@@ -415,12 +399,12 @@
                 return;
             }
 
-            // Generate order number
+            // 3. Generate order number
             let orderNumber = localStorage.getItem('lastOrderNumber') || '00000';
             orderNumber = String(parseInt(orderNumber) + 1).padStart(5, '0');
             localStorage.setItem('lastOrderNumber', orderNumber);
 
-            // Prepare order data
+            // 4. Prepare order data (without photo URLs yet)
             const orderData = {
                 orderNumber: orderNumber,
                 userId: user.uid,
@@ -429,12 +413,12 @@
                 customerPhone: '',
                 items: cart.map(item => ({
                     ...item,
-                    uploadedPhotos: [] // will be filled with URLs
+                    uploadedPhotos: [] // will be filled after upload
                 })),
                 shipping: localStorage.getItem('selectedShipping'),
                 address: JSON.parse(localStorage.getItem('fullAddressData')) || {},
                 total: localStorage.getItem('orderGrandTotal'),
-                status: 'processing',
+                status: 'pending_payment', // ← NEW: waiting for payment
                 createdAt: new Date().toISOString()
             };
 
@@ -443,13 +427,12 @@
                 completeBtn.disabled = true;
                 completeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading photos...';
 
-                // Upload each photo to Firebase Storage
+                // 5. Upload photos to Firebase Storage
                 const storage = firebase.storage();
-                // ✅ 修正：使用斜線分隔 userId 和 timestamp，以符合 Storage 規則
+                // ✅ CORRECT PATH: orders/{userId}/{timestamp}/
                 const orderPath = `orders/${user.uid}/${Date.now()}`;
                 let photoIndex = 0;
 
-                // For each product group, upload its photos
                 for (let productIdx = 0; productIdx < cart.length; productIdx++) {
                     const files = uploadedFiles[productIdx] || [];
                     const photoUrls = [];
@@ -460,14 +443,16 @@
                         const downloadUrl = await snapshot.ref.getDownloadURL();
                         photoUrls.push(downloadUrl);
                     }
-                    // Store URLs in the order items (match product index)
                     orderData.items[productIdx].uploadedPhotos = photoUrls;
                 }
 
-                // Now save the order document to Firestore
+                // 6. Save order to Firestore with pending_payment status
                 const docRef = await db.collection('orders').add(orderData);
 
-                // Clear cart and local session data
+                // 7. Store order ID for payment page
+                localStorage.setItem('pendingOrderId', docRef.id);
+
+                // 8. Clear cart and session data (except pendingOrderId)
                 localStorage.removeItem('cart');
                 localStorage.removeItem('selectedShipping');
                 localStorage.removeItem('fullAddressData');
@@ -475,8 +460,8 @@
                 localStorage.removeItem('orderShippingCost');
                 localStorage.removeItem('orderGrandTotal');
 
-                // Redirect to success
-                window.location.href = `order-success.html?order=${orderNumber}`;
+                // 9. Redirect to payment page
+                window.location.href = 'payment.html';
 
             } catch (error) {
                 console.error('Order completion error:', error);
@@ -525,13 +510,6 @@
         window.handleDragOver = handleDragOver;
         window.handleDragLeave = handleDragLeave;
         window.handleDrop = handleDrop;
-
-
-        
-
     </script>
-
-    //Payment stripe
-        <script src="https://js.stripe.com/v3/"></script>
 </body>
 </html>

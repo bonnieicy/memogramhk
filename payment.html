@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment - MemogramHK</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Firebase SDKs, etc. -->
+</head>
+<body>
+  <!-- Ribbon -->
+  <div class="ribbon">...</div>
+
+  <div class="container">
+    <h1>Payment</h1>
+    <p>Thank you for your order! 🩷</p>
+    <p>After payment, please upload your receipt screenshot and click "Complete Order".</p>
+
+    <div style="background:#f8f9ff; padding:20px; border-radius:12px; margin:20px 0;">
+      <h3>PayMe</h3>
+      <p><a href="https://payme.hsbc/memogramhk" target="_blank">https://payme.hsbc/memogramhk</a></p>
+      <h3>FPS ID</h3>
+      <p><strong>110135761</strong></p>
+      <h3>AlipayHK</h3>
+      <img src="images/qrcode.jpg" alt="Alipay QR" style="max-width:200px;">
+    </div>
+
+    <div class="form-group">
+      <label>Upload Payment Screenshot</label>
+      <input type="file" id="receiptUpload" accept="image/*">
+      <div id="receiptPreview"></div>
+    </div>
+
+    <button class="upload-button" onclick="finalizeOrder()">Complete Order</button>
+    <div id="paymentMessage"></div>
+  </div>
+
+  <script>
+    // orderId should be passed from upload.html via URL or localStorage
+    let orderId = localStorage.getItem('pendingOrderId');
+
+    async function finalizeOrder() {
+      const fileInput = document.getElementById('receiptUpload');
+      if (!fileInput.files.length) {
+        alert('Please upload a payment screenshot.');
+        return;
+      }
+      const file = fileInput.files[0];
+      // Upload to Firebase Storage under receipts/orderId/...
+      const storage = firebase.storage();
+      const ref = storage.ref(`receipts/${orderId}/${Date.now()}_${file.name}`);
+      await ref.put(file);
+      const receiptUrl = await ref.getDownloadURL();
+
+      // Update order in Firestore
+      await db.collection('orders').doc(orderId).update({
+        status: 'payment_received',
+        receiptUrl: receiptUrl,
+        paymentDate: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      // Redirect to success
+      window.location.href = `order-success.html?order=${orderId}`;
+    }
+  </script>
+</body>
+</html>

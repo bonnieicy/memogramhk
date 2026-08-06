@@ -164,33 +164,38 @@
                     } else {
                         tierDisplay = 'HK$ ' + (p.price || 0).toFixed(2);
                     }
-                    html += `
-                        <div class="product-card" data-id="${id}">
-                            <div class="product-img" style="background:${color}20;">
-                                <div class="product-img-content">
-                                    <div class="product-size" style="color:${color};">${id}</div>
-                                    <p style="color:${color};">${p.name}</p>
-                                </div>
-                            </div>
-                            <div class="product-info">
-                                <h3 class="product-title">${p.name}</h3>
-                                <p class="product-desc">Size: ${p.size}</p>
-                                <div class="price-tier-display"><span>Tiered Pricing:</span> ${tierDisplay}</div>
-                                <div class="product-price" id="price-${id}">HK$ <span id="price-value-${id}">0.00</span> <span class="unit">per piece</span></div>
-                                <div class="quantity-control">
-                                    <button class="quantity-btn" onclick="updateQty('${id}',-1)">-</button>
-                                    <input type="number" id="qty-${id}" class="quantity-input" value="0" min="0" onchange="updatePrice('${id}')">
-                                    <button class="quantity-btn" onclick="updateQty('${id}',1)">+</button>
-                                </div>
-                                <div class="product-options">
-                                    <div class="option-group"><label>Border:</label><select id="border-${id}"><option value="without">Without</option><option value="with">With</option></select></div>
-                                    <div class="option-group"><label>Finish:</label><select id="finish-${id}"><option value="glossy">Glossy</option><option value="matte">Matte</option></select></div>
-                                </div>
-                                <div class="options-summary" id="summary-${id}"><i class="fas fa-check-circle" style="color:#48bb78;"></i> Selected: <span id="summary-text-${id}"></span></div>
-                                <button class="add-to-cart-btn" onclick="addToCart('${id}')"><i class="fas fa-cart-plus"></i> Add to Cart</button>
-                            </div>
-                        </div>
-                    `;
+                    // Build product image HTML – show image if available, else placeholder
+const productImageHtml = p.image 
+    ? `<img src="${p.image}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;">` 
+    : `<div class="product-img-content">
+            <div class="product-size" style="color:${color};">${id}</div>
+            <p style="color:${color};">${p.name}</p>
+        </div>`;
+
+html += `
+    <div class="product-card" data-id="${id}">
+        <div class="product-img" style="background:${color}20; position:relative; overflow:hidden;">
+            ${productImageHtml}
+        </div>
+        <div class="product-info">
+            <h3 class="product-title">${p.name}</h3>
+            <p class="product-desc">Size: ${p.size}</p>
+            <div class="price-tier-display"><span>Tiered Pricing:</span> ${tierDisplay}</div>
+            <div class="product-price" id="price-${id}">HK$ <span id="price-value-${id}">0.00</span> <span class="unit">per piece</span></div>
+            <div class="quantity-control">
+                <button class="quantity-btn" onclick="updateQty('${id}',-1)">-</button>
+                <input type="number" id="qty-${id}" class="quantity-input" value="0" min="0" onchange="updatePrice('${id}')">
+                <button class="quantity-btn" onclick="updateQty('${id}',1)">+</button>
+            </div>
+            <div class="product-options">
+                <div class="option-group"><label>Border:</label><select id="border-${id}"><option value="without">Without</option><option value="with">With</option></select></div>
+                <div class="option-group"><label>Finish:</label><select id="finish-${id}"><option value="glossy">Glossy</option><option value="matte">Matte</option></select></div>
+            </div>
+            <div class="options-summary" id="summary-${id}"><i class="fas fa-check-circle" style="color:#48bb78;"></i> Selected: <span id="summary-text-${id}"></span></div>
+            <button class="add-to-cart-btn" onclick="addToCart('${id}')"><i class="fas fa-cart-plus"></i> Add to Cart</button>
+        </div>
+    </div>
+`;
                 });
                 container.innerHTML = html;
                 Object.keys(products).forEach(id => updatePrice(id));

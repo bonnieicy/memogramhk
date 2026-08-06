@@ -246,48 +246,51 @@
             let html = '';
             
             customerOrders.forEach(order => {
-                const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
-                
-                html += `
-                    <div class="cart-item" style="flex-direction: column; align-items: flex-start; gap: 15px;">
-                        <div style="display: flex; justify-content: space-between; width: 100%; flex-wrap: wrap;">
-                            <div>
-                                <h3 style="margin: 0; color: #333;">${order.orderNumber}</h3>
-                                <p style="color: #666; margin: 5px 0 0;">${order.date}</p>
-                            </div>
-                            <div style="text-align: right;">
-                                <span class="status-badge ${order.status === 'completed' ? 'status-completed' : 'status-processing'}">
-                                    ${order.status === 'completed' ? 'Completed' : 'Processing'}
-                                </span>
-                                <div style="font-size: 20px; font-weight: bold; color: #667eea; margin-top: 5px;">
-                                    ${order.total}
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div style="width: 100%;">
-                            <div style="color: #666; margin-bottom: 10px;">
-                                <i class="fas fa-box"></i> ${totalItems} photos | 
-                                <i class="fas fa-shipping-fast"></i> ${order.shipping ? order.shipping.replace('-', ' ').toUpperCase() : 'Pickup'}
-                            </div>
-                            
-                            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-                                <button class="action-button secondary" onclick="viewOrderDetails('${order.orderNumber}')" style="padding: 8px 15px;">
-                                    <i class="fas fa-eye"></i> <span data-lang="customer_orders.view_details">View Details</span>
-                                </button>
-                                <button class="action-button secondary" onclick="reorder('${order.orderNumber}')" style="padding: 8px 15px;">
-                                    <i class="fas fa-redo"></i> <span data-lang="customer_orders.reorder">Reorder</span>
-                                </button>
-                                ${order.status === 'processing' ? `
-                                    <button class="action-button secondary" onclick="contactSupport('${order.orderNumber}')" style="padding: 8px 15px;">
-                                        <i class="fas fa-question-circle"></i> <span data-lang="customer_orders.contact_support">Contact Support</span>
-                                    </button>
-                                ` : ''}
-                            </div>
-                        </div>
+    const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
+    const statusLabels = {
+        'pending_payment': '⏳ Pending Payment',
+        'payment_received': '💰 Payment Received',
+        'processing': '🔄 Processing',
+        'ready_to_ship': '📦 Ready to Ship',
+        'completed': '✅ Completed'
+    };
+    const statusText = statusLabels[order.status] || order.status || 'Processing';
+    const trackingHtml = order.trackingNumber ? `<p><strong>Tracking #:</strong> ${order.trackingNumber}</p>` : '';
+
+    html += `
+        <div class="cart-item" style="flex-direction: column; align-items: flex-start; gap: 15px;">
+            <div style="display: flex; justify-content: space-between; width: 100%; flex-wrap: wrap;">
+                <div>
+                    <h3 style="margin: 0; color: #333;">${order.orderNumber}</h3>
+                    <p style="color: #666; margin: 5px 0 0;">${new Date(order.createdAt).toLocaleDateString()}</p>
+                </div>
+                <div style="text-align: right;">
+                    <span class="status-badge ${order.status === 'completed' ? 'status-completed' : 'status-processing'}">
+                        ${statusText}
+                    </span>
+                    <div style="font-size: 20px; font-weight: bold; color: #667eea; margin-top: 5px;">
+                        ${order.total}
                     </div>
-                `;
-            });
+                </div>
+            </div>
+            ${trackingHtml}
+            <div style="width: 100%;">
+                <div style="color: #666; margin-bottom: 10px;">
+                    <i class="fas fa-box"></i> ${totalItems} photos | 
+                    <i class="fas fa-shipping-fast"></i> ${order.shipping ? order.shipping.replace('-', ' ').toUpperCase() : 'Pickup'}
+                </div>
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <button class="action-button secondary" onclick="viewOrderDetails('${order.orderNumber}')" style="padding: 8px 15px;">
+                        <i class="fas fa-eye"></i> <span data-lang="customer_orders.view_details">View Details</span>
+                    </button>
+                    <button class="action-button secondary" onclick="reorder('${order.orderNumber}')" style="padding: 8px 15px;">
+                        <i class="fas fa-redo"></i> <span data-lang="customer_orders.reorder">Reorder</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+});
             
             ordersListDiv.innerHTML = html;
         }
