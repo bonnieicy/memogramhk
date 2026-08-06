@@ -177,27 +177,44 @@
 
 <!-- Language Support -->
 <script src="js/language.js"></script>
+<script src="js/ribbon.js"></script>
 
 <body>
     <!-- ===== NAVIGATION (with dropdown) ===== -->
     <div class="ribbon">
-        <div class="logo"><img src="images/logo.png" alt="memogram logo"></div>
-        <div class="nav-links">
-            <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
-            <div class="dropdown">
-                <a href="javascript:void(0)" class="dropbtn"><i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span> <i class="fas fa-chevron-down"></i></a>
-                <div class="dropdown-content">
-                    <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
-                    <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
-                </div>
-            </div>
-            <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
-            <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
-            <div id="user-display"><a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a></div>
-            <button id="languageToggle" class="lang-btn">繁體</button>
-        </div>
-    </div>
+  <a href="index.html" class="logo">
+    <img src="images/logo.png" alt="memogram logo">
+  </a>
 
+  <!-- Hamburger button -->
+  <button class="hamburger" id="hamburgerBtn" aria-label="Toggle menu">
+    <span></span><span></span><span></span>
+  </button>
+
+  <div class="nav-links" id="navLinks">
+    <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
+    <div class="dropdown" id="productsDropdown">
+      <a href="javascript:void(0)" class="dropbtn" onclick="toggleDropdown()">
+        <i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span>
+        <i class="fas fa-chevron-down"></i>
+      </a>
+      <div class="dropdown-content">
+        <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
+        <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+      </div>
+    </div>
+    <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
+    <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
+    <div id="user-display">
+      <a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a>
+    </div>
+    <a href="cart.html" id="cart-icon">
+      <i class="fas fa-shopping-cart"></i>
+      <span id="cart-count-badge">0</span>
+    </a>
+    <button id="languageToggle" class="lang-btn">繁體</button>
+  </div>
+</div>
     <div class="container">
         <a href="index.html#photographers" class="back-link">
             <i class="fas fa-arrow-left"></i> Back to Photographers
