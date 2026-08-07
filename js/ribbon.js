@@ -10,12 +10,9 @@ function updateUserDisplay(user) {
     if (user) {
         // User is signed in
         const email = user.email || 'User';
-        // Try to get display name from Firebase Auth
         let displayName = user.displayName || email.split('@')[0] || 'User';
 
-        // Optionally, fetch from Firestore to get a nicer name
-        // We'll do it async, but for now we can set a placeholder.
-        // We'll also use a data attribute to store the user UID.
+        // Set initial display (placeholder)
         display.innerHTML = `
             <a href="customer-orders.html" style="display:inline-flex;align-items:center;gap:6px;">
                 <i class="fas fa-user-circle"></i> ${displayName}
@@ -25,21 +22,25 @@ function updateUserDisplay(user) {
             </a>
         `;
 
-        // Optionally, fetch the user's name from Firestore and update
-        // This is async – we can do it here.
+        // Optionally fetch from Firestore to get a nicer name – but handle errors gracefully
         if (firebase && firebase.firestore) {
             const db = firebase.firestore();
-            db.collection('users').doc(user.uid).get().then(doc => {
-                if (doc.exists) {
-                    const data = doc.data();
-                    const name = data.name || data.displayName || displayName;
-                    // Update just the text part, keeping the icon and logout link
-                    const link = display.querySelector('a[href="customer-orders.html"]');
-                    if (link) {
-                        link.innerHTML = `<i class="fas fa-user-circle"></i> ${name}`;
+            db.collection('users').doc(user.uid).get()
+                .then(doc => {
+                    if (doc.exists) {
+                        const data = doc.data();
+                        const name = data.name || data.displayName || displayName;
+                        const link = display.querySelector('a[href="customer-orders.html"]');
+                        if (link) {
+                            link.innerHTML = `<i class="fas fa-user-circle"></i> ${name}`;
+                        }
                     }
-                }
-            }).catch(err => console.warn('Could not fetch user name:', err));
+                })
+                .catch(err => {
+                    // Silently ignore permission errors – the user is still logged in
+                    // We already have a fallback name from Auth.
+                    console.warn('Could not fetch user name from Firestore (permission denied). Using auth display name.');
+                });
         }
     } else {
         // User is signed out

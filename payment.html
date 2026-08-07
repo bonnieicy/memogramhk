@@ -1,68 +1,254 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Payment - MemogramHK</title>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <!-- Firebase SDKs, etc. -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment - MemogramHK</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    
+    <script src="js/firebase-config.js"></script>
+    <script src="js/db-service.js"></script>
+    <script src="js/language.js"></script>
+    <script src="js/ribbon.js"></script>
 </head>
 <body>
-  <!-- Ribbon -->
-  <div class="ribbon">...</div>
 
-  <div class="container">
-    <h1>Payment</h1>
-    <p>Thank you for your order! 🩷</p>
-    <p>After payment, please upload your receipt screenshot and click "Complete Order".</p>
-
-    <div style="background:#f8f9ff; padding:20px; border-radius:12px; margin:20px 0;">
-      <h3>PayMe</h3>
-      <p><a href="https://payme.hsbc/memogramhk" target="_blank">https://payme.hsbc/memogramhk</a></p>
-      <h3>FPS ID</h3>
-      <p><strong>110135761</strong></p>
-      <h3>AlipayHK</h3>
-      <img src="images/qrcode.jpg" alt="Alipay QR" style="max-width:200px;">
+    <!-- Ribbon (same as other pages) -->
+    <div class="ribbon">
+        <a href="index.html" class="logo"><img src="images/logo.png" alt="memogram logo"></a>
+        <button class="hamburger" id="hamburgerBtn" aria-label="Toggle menu">
+            <span></span><span></span><span></span>
+        </button>
+        <div class="nav-links" id="navLinks">
+            <a href="index.html"><i class="fas fa-home"></i> <span data-lang="nav.home">Home</span></a>
+            <div class="dropdown" id="productsDropdown">
+                <a href="javascript:void(0)" class="dropbtn" onclick="toggleDropdown()">
+                    <i class="fas fa-shopping-bag"></i> <span data-lang="nav.products">Products</span>
+                    <i class="fas fa-chevron-down"></i>
+                </a>
+                <div class="dropdown-content">
+                    <a href="photo-printing.html"><span data-lang="nav.photo_printing">Photo Printing</span></a>
+                    <a href="id-photo.html"><span data-lang="nav.id_photo">ID Photo</span></a>
+                </div>
+            </div>
+            <a href="reservation.html"><i class="fas fa-calendar-check"></i> <span data-lang="nav.reservation">Reservation</span></a>
+            <a href="index.html#contact"><i class="fas fa-envelope"></i> <span data-lang="nav.contact">Contact</span></a>
+            <div id="user-display">
+                <a href="login.html"><i class="fas fa-sign-in-alt"></i> <span data-lang="nav.login">Log In</span></a>
+            </div>
+            <a href="cart.html" id="cart-icon">
+                <i class="fas fa-shopping-cart"></i>
+                <span id="cart-count-badge">0</span>
+            </a>
+            <button id="languageToggle" class="lang-btn">繁體</button>
+        </div>
     </div>
 
-    <div class="form-group">
-      <label>Upload Payment Screenshot</label>
-      <input type="file" id="receiptUpload" accept="image/*">
-      <div id="receiptPreview"></div>
+    <div class="container">
+        <h1>💳 Payment</h1>
+        <p style="text-align:center; color:#666; margin-bottom:20px;">
+            Thank you for your order! 🩷<br>
+            After payment, please upload your receipt screenshot and click <strong>"Complete Order"</strong>.
+        </p>
+
+        <!-- Payment Instructions -->
+        <div style="background:#f8f9ff; padding:20px; border-radius:12px; margin:20px 0; max-width:500px; margin-left:auto; margin-right:auto;">
+            <h3>PayMe</h3>
+            <p><a href="https://payme.hsbc/memogramhk" target="_blank">https://payme.hsbc/memogramhk</a></p>
+            <h3>FPS ID</h3>
+            <p><strong>110135761</strong></p>
+            <h3>AlipayHK</h3>
+            <img src="images/qrcode.jpg" alt="Alipay QR" style="max-width:150px; border-radius:8px; border:1px solid #ddd;">
+        </div>
+
+        <!-- Receipt Upload -->
+        <div style="max-width:500px; margin:0 auto;">
+            <div class="form-group">
+                <label for="receiptUpload">Upload Payment Screenshot</label>
+                <input type="file" id="receiptUpload" accept="image/*" class="form-input">
+                <div id="receiptPreview" style="margin-top:10px;"></div>
+            </div>
+
+            <!-- Order Summary (optional, to reassure) -->
+            <div style="background:#f0f4ff; padding:15px; border-radius:8px; margin:20px 0;">
+                <p><strong>Order #:</strong> <span id="orderNumberDisplay">Loading...</span></p>
+                <p><strong>Total:</strong> <span id="orderTotalDisplay">HK$ 0.00</span></p>
+            </div>
+
+            <button class="upload-button" onclick="finalizeOrder()" id="completePaymentBtn" style="width:100%; float:none;">
+                <i class="fas fa-check-circle"></i> Complete Order
+            </button>
+            <div id="paymentMessage" style="margin-top:15px; text-align:center;"></div>
+        </div>
     </div>
 
-    <button class="upload-button" onclick="finalizeOrder()">Complete Order</button>
-    <div id="paymentMessage"></div>
-  </div>
+    <footer style="background:#333; color:white; padding:40px 0; margin-top:60px;">
+        <div class="container" style="display:flex; justify-content:space-between; flex-wrap:wrap;">
+            <div><h3 data-lang="footer.title">MemogramHK</h3><p data-lang="footer.subtitle">Professional photo printing services</p></div>
+            <div><h4 data-lang="footer.shipping">Shipping Methods</h4>
+                <p><i class="fas fa-shipping-fast"></i> <span data-lang="footer.sf_express">SF Express</span></p>
+                <p><i class="fas fa-mail-bulk"></i> <span data-lang="footer.hk_post">Hong Kong Post Office</span></p>
+                <p><i class="fas fa-map-marker-alt"></i> <span data-lang="footer.pickup">Pick up at Tsuen Wan Station</span></p>
+            </div>
+            <div><h4 data-lang="footer.contact">Contact</h4>
+                <p><i class="fas fa-phone"></i> <span data-lang="footer.phone">+852 6284 1694</span></p>
+                <p><i class="fas fa-clock"></i> <span data-lang="footer.hours">Mon-Sat: 8am-5pm</span></p>
+                <p><i class="fas fa-envelope"></i> <span data-lang="footer.email">info@memogramhk.com</span></p>
+            </div>
+        </div>
+    </footer>
 
-  <script>
-    // orderId should be passed from upload.html via URL or localStorage
-    let orderId = localStorage.getItem('pendingOrderId');
+    <script>
+        // ============================
+        // GLOBALS
+        // ============================
+        let orderId = null;
+        let orderData = null;
 
-    async function finalizeOrder() {
-      const fileInput = document.getElementById('receiptUpload');
-      if (!fileInput.files.length) {
-        alert('Please upload a payment screenshot.');
-        return;
-      }
-      const file = fileInput.files[0];
-      // Upload to Firebase Storage under receipts/orderId/...
-      const storage = firebase.storage();
-      const ref = storage.ref(`receipts/${orderId}/${Date.now()}_${file.name}`);
-      await ref.put(file);
-      const receiptUrl = await ref.getDownloadURL();
+        // ============================
+        // LOAD ORDER DATA
+        // ============================
+        async function loadOrder() {
+            orderId = localStorage.getItem('pendingOrderId');
+            if (!orderId) {
+                document.getElementById('orderNumberDisplay').textContent = '⚠️ No order found.';
+                document.getElementById('orderTotalDisplay').textContent = 'N/A';
+                document.getElementById('paymentMessage').innerHTML = '<span style="color:#e53e3e;">No pending order found. Please go back and try again.</span>';
+                return;
+            }
 
-      // Update order in Firestore
-      await db.collection('orders').doc(orderId).update({
-        status: 'payment_received',
-        receiptUrl: receiptUrl,
-        paymentDate: firebase.firestore.FieldValue.serverTimestamp()
-      });
+            try {
+                const doc = await db.collection('orders').doc(orderId).get();
+                if (!doc.exists) {
+                    document.getElementById('orderNumberDisplay').textContent = '⚠️ Order not found.';
+                    document.getElementById('orderTotalDisplay').textContent = 'N/A';
+                    document.getElementById('paymentMessage').innerHTML = '<span style="color:#e53e3e;">Order not found. Please contact support.</span>';
+                    return;
+                }
+                orderData = doc.data();
+                document.getElementById('orderNumberDisplay').textContent = orderData.orderNumber || orderId;
+                document.getElementById('orderTotalDisplay').textContent = orderData.total || 'HK$ 0.00';
+            } catch (error) {
+                console.error('Error loading order:', error);
+                document.getElementById('orderNumberDisplay').textContent = '⚠️ Error loading order.';
+                document.getElementById('paymentMessage').innerHTML = '<span style="color:#e53e3e;">Error loading order: ' + error.message + '</span>';
+            }
+        }
 
-      // Redirect to success
-      window.location.href = `order-success.html?order=${orderId}`;
+        // ============================
+        // PREVIEW RECEIPT IMAGE
+        // ============================
+        document.getElementById('receiptUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    document.getElementById('receiptPreview').innerHTML = `
+                        <img src="${ev.target.result}" style="max-width:200px; border-radius:8px; border:1px solid #ddd;">
+                    `;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                document.getElementById('receiptPreview').innerHTML = '';
+            }
+        });
+
+        // ============================
+        // FINALIZE ORDER
+        // ============================
+        async function finalizeOrder() {
+        const fileInput = document.getElementById('receiptUpload');
+        const messageDiv = document.getElementById('paymentMessage');
+        const btn = document.getElementById('completePaymentBtn');
+
+        // 1. Check authentication
+        const user = firebase.auth().currentUser;
+        if (!user) {
+            messageDiv.innerHTML = '<span style="color:#e53e3e;">❌ You are not logged in. Please <a href="login.html">login</a> and try again.</span>';
+            return;
+        }
+
+        // 2. Check order ID
+        if (!orderId) {
+            messageDiv.innerHTML = '<span style="color:#e53e3e;">❌ No order found. Please go back and try again.</span>';
+            return;
+        }
+
+        // 3. Validate receipt upload
+        if (!fileInput.files.length) {
+            messageDiv.innerHTML = '<span style="color:#e53e3e;">❌ Please upload a payment screenshot.</span>';
+            return;
+        }
+
+        const file = fileInput.files[0];
+        if (!file.type.match('image.*')) {
+            messageDiv.innerHTML = '<span style="color:#e53e3e;">❌ Please upload an image file (JPG, PNG, etc.).</span>';
+            return;
+        }
+
+        try {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            messageDiv.innerHTML = '<span style="color:#667eea;">Uploading receipt...</span>';
+
+            // 4. Upload receipt to Firebase Storage (include user.uid in path)
+            const storage = firebase.storage();
+            // Sanitise filename (remove spaces, special characters)
+            const safeName = file.name.replace(/[^a-zA-Z0-9.]/g, '_');
+            const receiptPath = `receipts/${user.uid}/${orderId}/${Date.now()}_${safeName}`;
+            const ref = storage.ref(receiptPath);
+            const snapshot = await ref.put(file);
+            const receiptUrl = await snapshot.ref.getDownloadURL();
+
+            // 5. Update order in Firestore
+            await db.collection('orders').doc(orderId).update({
+                status: 'payment_received',
+                receiptUrl: receiptUrl,
+                paymentDate: firebase.firestore.FieldValue.serverTimestamp()
+            });
+
+            // 6. Clear the pending order ID from localStorage
+            localStorage.removeItem('pendingOrderId');
+
+            // 7. Show success and redirect
+            messageDiv.innerHTML = '<span style="color:#48bb78;">✅ Payment confirmed! Redirecting...</span>';
+            setTimeout(() => {
+                window.location.href = `order-success.html?order=${orderId}`;
+            }, 1500);
+
+        } catch (error) {
+            console.error('Error finalizing order:', error);
+            messageDiv.innerHTML = `<span style="color:#e53e3e;">❌ Failed to complete order: ${error.message}</span>`;
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-check-circle"></i> Complete Order';
+        }
     }
-  </script>
+
+        // ============================
+        // INIT
+        // ============================
+        document.addEventListener('DOMContentLoaded', function() {
+            loadOrder();
+            // Also check if user is logged in; if not, prompt to login
+            firebase.auth().onAuthStateChanged(function(user) {
+                if (!user) {
+                    document.getElementById('paymentMessage').innerHTML = 
+                        '<span style="color:#e53e3e;">⚠️ You are not logged in. Please <a href="login.html">login</a> to continue.</span>';
+                }
+            });
+            // Apply language
+            setTimeout(() => { if (typeof applyLanguage === 'function') applyLanguage(); }, 100);
+        });
+
+        // Make finalizeOrder globally accessible
+        window.finalizeOrder = finalizeOrder;
+    </script>
 </body>
 </html>
